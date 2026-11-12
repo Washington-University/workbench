@@ -694,7 +694,6 @@ NeuroglancerAnnotationFileImporter::parsePropertiesArray(const QJsonArray &props
         NeuroglancerPropertyDataTypeEnum::Enum neuroAnnPropType(NeuroglancerPropertyDataTypeEnum::INVALID);
         NeuroglancerFileImporterDataType dataType(NeuroglancerFileImporterDataType::INVALID);
         int32_t dataTypeSize(0);
-        int32_t labelIndex(-1);
         if (typeName == "rgb") {
             dataType = NeuroglancerFileImporterDataType::RGB;
             dataTypeSize = 3;
@@ -772,8 +771,7 @@ NeuroglancerAnnotationFileImporter::parsePropertiesArray(const QJsonArray &props
             case ReadingTarget::NEUROGLANCER_ANNOTATION_FILE:
                 neuroPropInfo = new NeuroglancerPropertyInfo(neuroAnnPropType,
                                                              description,
-                                                             idUint,
-                                                             -1);
+                                                             idUint);
                 break;
         }
         
@@ -1849,11 +1847,11 @@ NeuroglancerAnnotationFileImporter::readEncodedMinishardIndex(QFile& file,
  *    Output contains chunk info from the minishard index
  */
 void
-NeuroglancerAnnotationFileImporter::processMinishardIndex(QFile& file,
-                                                   const ShardingDataType shardingDataType,
+NeuroglancerAnnotationFileImporter::processMinishardIndex(QFile& /*file*/,
+                                                   const ShardingDataType /*shardingDataType*/,
                                                    const uint64_t shardIndexEnd,
                                                    const QByteArray& minishardIndexData,
-                                                   const AString& dataEncoding,
+                                                   const AString& /*dataEncoding*/,
                                                    std::vector<ChunkInfo>& miniShardChunkInfoOut)
 {
     /*

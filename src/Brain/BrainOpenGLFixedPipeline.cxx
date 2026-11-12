@@ -47,11 +47,12 @@
 #include "BrainOpenGLAnnotationDrawingFixedPipeline.h"
 #include "BrainOpenGLChartDrawingFixedPipeline.h"
 #include "BrainOpenGLChartTwoDrawingFixedPipeline.h"
+#include "BrainOpenGLFeatureDrawing.h"
 #include "BrainOpenGLHistologySliceDrawing.h"
 #include "BrainOpenGLIdentificationDrawing.h"
 #include "BrainOpenGLMediaCoordinateDrawing.h"
 #include "BrainOpenGLMediaDrawing.h"
-#include "BrainOpenGLFeatureDrawing.h"
+#include "BrainOpenGLNeuroglancerAnnotationDrawing.h"
 #include "BrainOpenGLPrimitiveDrawing.h"
 #include "BrainOpenGLVolumeMprThreeDrawing.h"
 #include "BrainOpenGLVolumeMprTwoDrawing.h"
@@ -2912,6 +2913,14 @@ BrainOpenGLFixedPipeline::drawSurface(Surface* surface,
     BrainOpenGLFeatureDrawing featureDrawing;
     featureDrawing.drawOnSurface(m_brain, this, surface);
 
+    /*
+     * Draw neuroglancer annotations
+     */
+    BrainOpenGLNeuroglancerAnnotationDrawing neuroAnnDrawing;
+    neuroAnnDrawing.drawOnSurface(m_brain,
+                                  this,
+                                  surface);
+    
     const SurfaceDrawingTypeEnum::Enum drawingType = dps->getSurfaceDrawingType();
     switch (this->mode)  {
         case MODE_DRAWING:
@@ -8476,6 +8485,14 @@ BrainOpenGLFixedPipeline::drawWholeBrainModel(const BrainOpenGLViewportContent* 
                                     this,
                                     underlayVolumeFile);
 
+    /*
+     * Draw neuroglancer annotations
+     */
+    BrainOpenGLNeuroglancerAnnotationDrawing neuroAnnDrawing;
+    neuroAnnDrawing.drawOnWholeBrain(m_brain,
+                                     this,
+                                     underlayVolumeFile);
+    
     /*
      * Draw surfaces last so that opacity works.
      */

@@ -158,6 +158,7 @@ ImageCaptureMethodEnum.h
 InfoItem.h
 JsonHelper.h
 LinearEquationTransform.h
+LinearRemapper.h
 Logger.h
 LogHandler.h
 LogHandlerStandardError.h
@@ -338,6 +339,7 @@ ImageCaptureMethodEnum.cxx
 InfoItem.cxx
 JsonHelper.cxx
 LinearEquationTransform.cxx
+LinearRemapper.cxx
 Logger.cxx
 LogHandler.cxx
 LogHandlerStandardError.cxx

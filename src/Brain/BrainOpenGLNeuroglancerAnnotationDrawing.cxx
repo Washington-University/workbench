@@ -38,6 +38,7 @@
 #include "GroupAndNameHierarchyModel.h"
 #include "HistologySlice.h"
 #include "IdentificationWithColor.h"
+#include "LinearRemapper.h"
 #include "NeuroglancerAnnotation.h"
 #include "NeuroglancerAnnotationFile.h"
 #include "NeuroglancerAnnotationFileImporter.h"
@@ -399,7 +400,9 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations(const DrawType draw
     const bool drawPointsFlag(selectFlag
                               || ( ! drawOctagonsFlag));
     
-    glPushAttrib(GL_LIGHTING_BIT);
+    glPushAttrib(GL_ENABLE_BIT);
+    
+    glEnable(GL_DEPTH_TEST);
     
     /*
      * Code is fastest if there is one call each to glBegin/glEnd.
@@ -411,6 +414,25 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations(const DrawType draw
         glPointSize(symbolScale);
         glBegin(GL_POINTS);
     }
+
+    /*
+     * If when drawing points on a volume slice, we project the points
+     * to the slice's plane, it does not maintain the depth order of
+     * the points.  If we draw them at their XYZ over a volume slice,
+     * points just behind the volume slice will not be visable.  So
+     * "remap" the points to a new "depth range" that is in front of
+     * the slice.
+     */
+    const float depthDist(std::fabs(fixedPipelineDrawing->orthographicFar
+                                     - fixedPipelineDrawing->orthographicNear));
+    const bool keepDepthOrderFlag(true);
+    const float keepDepthOrderMin(0.0);
+    const float keepDepthOrderMax(depthDist * 0.5);
+    const LinearRemapper volumeDistRemapper(-distanceFromVolumeSliceTolerance,
+                                            distanceFromVolumeSliceTolerance,
+                                            keepDepthOrderMin,
+                                            keepDepthOrderMax);
+    
 
     /*
      * Process each neuroglancer annotation file
@@ -486,6 +508,7 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations(const DrawType draw
                     << " XYZ=" << xyz.toString() << std::endl;
                 }
             }
+            const Vector3D trueXYZ(xyz);
             
             bool drawFlag = false;
             switch (drawType) {
@@ -520,16 +543,36 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations(const DrawType draw
                 case DrawType::VOLUME_OBLIQUE:
                 case DrawType::VOLUME_ORTHOGONAL:
                 {
-                    const bool testFlag(false);
-                    if (testFlag) {
-                        CaretAssert(underlayVolume);
+                    /*
+                     * Is annotation within the distance to plane
+                     */
+                    const float signedDistanceToPlane(plane.signedDistanceToPlane(xyz));
+                    if ((signedDistanceToPlane >= -distanceFromVolumeSliceTolerance)
+                        && (signedDistanceToPlane <= distanceFromVolumeSliceTolerance)) {
+                        /*
+                         * Project the point to the plane (onto volume slice)
+                         */
                         xyz = plane.projectPointToPlane(xyz);
                         drawFlag = true;
-                    }
-                    else {
-                        if (plane.absoluteDistanceToPlane(xyz) < distanceFromVolumeSliceTolerance) {
-                            xyz = plane.projectPointToPlane(xyz);
-                            drawFlag = true;
+                        
+                        if (keepDepthOrderFlag) {
+                            /*
+                             * Remap the distance to the plane to the new range
+                             */
+                            const float remappedDistFromPlane(volumeDistRemapper.remapValue(signedDistanceToPlane));
+                            
+                            /*
+                             * Offset annotation from plane by the remapped distance.
+                             * This attemps to keep annotation in the correct depth order
+                             * so that annotation nearer the viewer are drawn in from of
+                             * annotations further from the view but still with the
+                             * OpenGL depth range.
+                             */
+                            xyz = (xyz +
+                                   remappedDistFromPlane * plane.getNormalVector());
+                            
+//                            std::cout << "Original XYZ: " << neuroAnn->getIJK().toString()
+//                            << " Remapped XYZ: " << xyz.toString() << std::endl;
                         }
                     }
                 }
@@ -573,6 +616,7 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations(const DrawType draw
     if (drawPointsFlag) {
         glEnd();
     }
+    
     glPopAttrib();
 
     if (selectFlag) {

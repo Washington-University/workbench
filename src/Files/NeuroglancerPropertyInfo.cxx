@@ -46,19 +46,15 @@ using namespace caret;
  *    Description of the property
  * @param uniqueID
  *    Unique ID of the property
- * @param labelModelIndex
- *    Index into label model or negative if data type is not Label
  */
 NeuroglancerPropertyInfo::NeuroglancerPropertyInfo(const NeuroglancerPropertyDataTypeEnum::Enum dataType,
                                                    const AString& description,
-                                                   const uint64_t uniqueID,
-                                                   const int32_t labelModelIndex)
+                                                   const uint64_t uniqueID)
 : ComboBoxItemInterface(),
 CaretObject(),
 m_dataType(dataType),
 m_description(description),
-m_uniqueID(uniqueID),
-m_labelModelIndex(labelModelIndex)
+m_uniqueID(uniqueID)
 {
     
 }
@@ -105,15 +101,6 @@ uint64_t
 NeuroglancerPropertyInfo::getUniqueID() const
 {
     return m_uniqueID;
-}
-
-/**
- * @return Index of label model or -1 if not a label data type
- */
-int32_t
-NeuroglancerPropertyInfo::getLabelModelIndex() const
-{
-    return m_labelModelIndex;
 }
 
 /**
@@ -176,7 +163,6 @@ NeuroglancerPropertyInfo::toString() const
 {
     return ("m_dataType=" + NeuroglancerPropertyDataTypeEnum::toName(m_dataType)
             + ", m_description=" + m_description
-            + ", m_labelModelIndex=" + AString::number(m_labelModelIndex)
             + ", m_uniqueID=" + AString::number(m_uniqueID));
 }
 

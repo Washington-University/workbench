@@ -40,8 +40,7 @@ namespace caret {
     public:
         NeuroglancerPropertyInfo(const NeuroglancerPropertyDataTypeEnum::Enum dataType,
                                  const AString& description,
-                                 const uint64_t uniqueID,
-                                 const int32_t labelModelIndex);
+                                 const uint64_t uniqueID);
         
         virtual ~NeuroglancerPropertyInfo();
         
@@ -57,8 +56,6 @@ namespace caret {
         
         uint64_t getUniqueID() const;
         
-        int32_t getLabelModelIndex() const;
-
         bool isLabels() const;
         
         FeatureLabelModel* getLabelModel() const;
@@ -89,8 +86,6 @@ namespace caret {
         AString m_description;
         
         uint64_t m_uniqueID;
-        
-        int32_t m_labelModelIndex;
         
         int32_t m_propertyIndex = -1;
         
