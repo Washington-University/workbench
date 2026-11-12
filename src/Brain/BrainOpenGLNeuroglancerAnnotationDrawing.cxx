@@ -423,11 +423,9 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations(const DrawType draw
      * "remap" the points to a new "depth range" that is in front of
      * the slice.
      */
-    const float depthDist(std::fabs(fixedPipelineDrawing->orthographicFar
-                                     - fixedPipelineDrawing->orthographicNear));
     const bool keepDepthOrderFlag(true);
     const float keepDepthOrderMin(0.0);
-    const float keepDepthOrderMax(depthDist * 0.5);
+    const float keepDepthOrderMax(100.0);
     const LinearRemapper volumeDistRemapper(-distanceFromVolumeSliceTolerance,
                                             distanceFromVolumeSliceTolerance,
                                             keepDepthOrderMin,
