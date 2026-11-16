@@ -3779,7 +3779,7 @@ BrainBrowserWindow::processDataFileOpen()
      */
     std::vector<DataFileTypeEnum::Enum> dataFileTypes;
     DataFileTypeEnum::getAllEnums(dataFileTypes,
-                                  DataFileTypeEnum::OPTIONS_NONE);
+                                  DataFileTypeEnum::OPTIONS_INCLUDE_FEATURE_FILE_ONLY_IF_ENABLED);
     QStringList filenameFilterList;
     filenameFilterList.append("Any File (*)");
     for (std::vector<DataFileTypeEnum::Enum>::const_iterator iter = dataFileTypes.begin();

@@ -2342,6 +2342,14 @@ SpecFileManagementDialog::fileOptionsActionSelected(int rowIndex)
             case MODE_MANAGE_FILES:
             case MODE_SAVE_FILES_WHILE_QUITTING:
                 if (caretDataFile != NULL) {
+                    if ( ! sceneAnnotationFileFlag) {
+                        if (caretDataFile->getDataFileType() == DataFileTypeEnum::FOCI) {
+                            if (DeveloperFlagsEnum::isFlag(DeveloperFlagsEnum::DEVELOPER_FLAG_FEATURE_FILE_ENABLED)) {
+                                convertFociToFeaturesAction = menu.addAction("Convert to Features File");
+                            }
+                        }
+                    }
+                    
                     DataFileContentCopyMoveInterface* copyMoveInterface = dynamic_cast<DataFileContentCopyMoveInterface*>(caretDataFile);
                     if (copyMoveInterface != NULL) {
                         copyMoveFileContentAction = menu.addAction("Copy/Move Content...");
@@ -2358,12 +2366,6 @@ SpecFileManagementDialog::fileOptionsActionSelected(int rowIndex)
                         }
                         setFileNameAction = menu.addAction("Set File Name...");
                         showFileInformationAction = menu.addAction("Show File Information...");
-                        
-                        if (caretDataFile != NULL) {
-                            if (caretDataFile->getDataFileType() == DataFileTypeEnum::FOCI) {
-                                convertFociToFeaturesAction = menu.addAction("Convert to Features File");
-                            }
-                        }
                     }
                 }
                 else if ( ! sceneAnnotationFileFlag) {

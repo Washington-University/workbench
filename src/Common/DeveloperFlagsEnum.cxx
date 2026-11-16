@@ -168,6 +168,12 @@ DeveloperFlagsEnum::initialize()
                                                 CheckableEnum::YES,
                                                 true));
     
+    checkableItems.push_back(DeveloperFlagsEnum(DEVELOPER_FLAG_FEATURE_FILE_ENABLED,
+                                                "DEVELOPER_FLAG_FEATURE_FILE_ENABLED",
+                                                "Enable Feature File",
+                                                CheckableEnum::YES,
+                                                false));
+    
     checkableItems.push_back(DeveloperFlagsEnum(DEVELOPER_FLAG_BLENDING,
                                                 "DEVELOPER_FLAG_BLENDING",
                                                 "Drawing: Separate RGB / Alpha Opacity",
@@ -309,6 +315,12 @@ DeveloperFlagsEnum::toToolTip(Enum enumValue)
                        "(faster but OpenGL lines have limited line width).  This setting "
                        "DOES NOT affect files currently loaded.  Any files that produce "
                        "line charts must be reloaded.");
+            break;
+        case DEVELOPER_FLAG_FEATURE_FILE_ENABLED:
+            toolTip = ("Enable Feature File that can read a Neuroglancer Annotation File. "
+                       "Instead of 'info', one must create a symbolic link to 'info2' "
+                       "to read the file.  One may also convert a Foci File using the "
+                       "'Sprocket' icon on Save/Manage Data Files dialog.");
             break;
         case DEVELOPER_FLAG_FLIP_PALETTE_NOT_DATA:
             toolTip = ("When Invert Data is selected on Overlay and Map Settings Dialog,  "

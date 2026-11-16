@@ -32,6 +32,7 @@
 
 #include "CaretAssert.h"
 #include "CaretLogger.h"
+#include "DeveloperFlagsEnum.h"
 #include "FileInformation.h"
 
 using namespace caret;
@@ -320,10 +321,10 @@ DataFileTypeEnum::initialize()
     
     enumData.push_back(DataFileTypeEnum(FEATURE,
                                         "FEATURE",
-                                        "Points",
-                                        "Points",
+                                        "Feature",
+                                        "FEATURE",
                                         false,
-                                        ".wb_feature")); // this file is never written
+                                        "info2")); 
     
     enumData.push_back(DataFileTypeEnum(FOCI,
                                         "FOCI",
@@ -377,13 +378,6 @@ DataFileTypeEnum::initialize()
                                         true,
                                         "func_dynconn")); // this file is never written
     
-    enumData.push_back(DataFileTypeEnum(NEUROGLANCER_ANNOTATION,
-                                        "NEUROGLANCER_ANNOTATION",
-                                        "Neuroglancer Annotation",
-                                        "NEUROGLANCER_ANNOTATION",
-                                        false,
-                                        "info"));
-    
     enumData.push_back(DataFileTypeEnum(OME_ZARR_IMAGE,
                                         "OME_ZARR_IMAGE",
                                         "OME-ZARR Image",
@@ -399,7 +393,14 @@ DataFileTypeEnum::initialize()
                                         false,
                                         "wb_palette"));
     
-    enumData.push_back(DataFileTypeEnum(RGBA, 
+    enumData.push_back(DataFileTypeEnum(NEUROGLANCER_ANNOTATION,
+                                        "NEUROGLANCER_ANNOTATION",
+                                        "Point",
+                                        "POINTS (Neuroglancer)",
+                                        false,
+                                        "info"));
+    
+    enumData.push_back(DataFileTypeEnum(RGBA,
                                         "RGBA", 
                                         "RGBA",
                                         "RGBA",
@@ -1252,6 +1253,7 @@ DataFileTypeEnum::getAllEnums(std::vector<DataFileTypeEnum::Enum>& allEnums,
     allEnums.clear();
     
     const bool includeDenseDynamicFlag  = (options & OPTIONS_INCLUDE_CONNECTIVITY_DENSE_DYNAMIC);
+    const bool includeFeatureOnlyIfEnabledFlag = (options & OPTIONS_INCLUDE_FEATURE_FILE_ONLY_IF_ENABLED);
     const bool includeFiberTrajDynamicFlag = (options & OPTIONS_INCLUDE_CONNECTIVITY_FIBER_TRAJ_DYNAMIC);
     const bool includeParcelDynamicFlag = (options & OPTIONS_INCLUDE_CONNECTIVITY_PARCEL_DYNAMIC);
     const bool includeMetricDynamicFlag = (options & OPTIONS_INCLUDE_METRIC_DENSE_DYNAMIC);
@@ -1335,6 +1337,11 @@ DataFileTypeEnum::getAllEnums(std::vector<DataFileTypeEnum::Enum>& allEnums,
             case DataFileTypeEnum::NEUROGLANCER_ANNOTATION:
                 break;
             case DataFileTypeEnum::FEATURE:
+                if (includeFeatureOnlyIfEnabledFlag) {
+                    if ( ! DeveloperFlagsEnum::isFlag(DeveloperFlagsEnum::DEVELOPER_FLAG_FEATURE_FILE_ENABLED)) {
+                        addEnumFlag = false;
+                    }
+                }
                 break;
             case DataFileTypeEnum::OME_ZARR_IMAGE:
                 break;

@@ -30,6 +30,7 @@
 
 #include "Brain.h"
 #include "BrainOpenGLMediaDrawing.h"
+#include "BrainOpenGLVolumeObliqueSliceDrawing.h"
 #include "CaretAssert.h"
 #include "CaretLogger.h"
 #include "CaretPreferences.h"
@@ -44,7 +45,7 @@
 #include "GuiManager.h"
 #include "PreferencesDialog.h"
 #include "SessionManager.h"
-#include "BrainOpenGLVolumeObliqueSliceDrawing.h"
+#include "WuQMessageBoxTwo.h"
 #include "WuQTrueFalseComboBox.h"
 #include "WuQtUtilities.h"
 
@@ -149,6 +150,14 @@ void
 PreferencesDevelopOptionsWidget::developerFlagSelected(const DeveloperFlagsEnum::Enum flag,
                                                        const bool status)
 {
+#if QT_VERSION < QT_VERSION_CHECK(5, 15, 0)
+    if (flag == DeveloperFlagsEnum::DEVELOPER_FLAG_FEATURE_FILE_ENABLED) {
+        WuQMessageBoxTwo::information(this,
+                                      "Information",
+                                      "A new window must be opened to show 'Feature' in "
+                                      "the Features Toolbox");
+    }
+#endif
     DeveloperFlagsEnum::setFlag(flag,
                                 status);
     
@@ -163,6 +172,8 @@ PreferencesDevelopOptionsWidget::developerFlagSelected(const DeveloperFlagsEnum:
         case DeveloperFlagsEnum::DEVELOPER_FLAG_BLENDING:
             break;
         case DeveloperFlagsEnum::DEVELOPER_FLAG_CHART_OPENGL_LINES:
+            break;
+        case DeveloperFlagsEnum::DEVELOPER_FLAG_FEATURE_FILE_ENABLED:
             break;
         case DeveloperFlagsEnum::DEVELOPER_FLAG_FLIP_PALETTE_NOT_DATA:
             break;

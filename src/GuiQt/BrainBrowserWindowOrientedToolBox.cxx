@@ -282,6 +282,29 @@ BrainBrowserWindowOrientedToolBox::BrainBrowserWindowOrientedToolBox(const int32
                              "Borders");
     }
     if (isFeaturesToolBox) {
+        /*
+         * Before 5.15 does not support setTabVisible()
+         * so only create feature page if 5.15 or if
+         * developer flag is enabled.  Users with
+         * Qt earlier than 5.15 will need to open
+         * a new window.
+         */
+        bool createFeatureTabFlag(false);
+#if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
+        createFeatureTabFlag = true;
+#endif
+        if (DeveloperFlagsEnum::isFlag(DeveloperFlagsEnum::DEVELOPER_FLAG_FEATURE_FILE_ENABLED)) {
+            createFeatureTabFlag = true;
+        }
+        if (createFeatureTabFlag) {
+            m_featureSelectionViewController = new FeatureSelectionViewController(browserWindowIndex,
+                                                                                  objectNamePrefix,
+                                                                                  this);
+            m_featureTabIndex = addToTabWidget(m_featureSelectionViewController,
+                                               "Feature");
+        }
+    }    
+    if (isFeaturesToolBox) {
         m_fiberOrientationViewController = new FiberOrientationSelectionViewController(browserWindowIndex,
                                                                                        this);
         m_fiberOrientationTabIndex = addToScrolledAreaInTabWidget(m_fiberOrientationViewController,
@@ -328,20 +351,6 @@ BrainBrowserWindowOrientedToolBox::BrainBrowserWindowOrientedToolBox(const int32
                                                                            this);
         m_mediaTabIndex = addToScrolledAreaInTabWidget(m_mediaSelectionViewController,
                                          "Media");
-    }
-    
-    if (isFeaturesToolBox) {
-        /*
-         * Before 5.15 does not support setTabVisible()
-         * so only create feature page is 5.15 or newer.
-         */
-#if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
-        m_featureSelectionViewController = new FeatureSelectionViewController(browserWindowIndex,
-                                                                                               objectNamePrefix,
-                                                                                               this);
-        m_featureTabIndex = addToTabWidget(m_featureSelectionViewController,
-                                                "Feature");
-#endif
     }
     
     if (isFeaturesToolBox) {
@@ -1180,7 +1189,9 @@ BrainBrowserWindowOrientedToolBox::receiveEvent(Event* event)
         
         if (m_featureTabIndex >= 0) m_tabWidget->setTabEnabled(m_featureTabIndex, haveFeatures);
 #if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
-        if (m_featureTabIndex >= 0) m_tabWidget->setTabVisible(m_featureTabIndex, haveFeatures);
+        const bool showTabFlag(DeveloperFlagsEnum::isFlag(DeveloperFlagsEnum::DEVELOPER_FLAG_FEATURE_FILE_ENABLED));
+        if (m_featureTabIndex >= 0) m_tabWidget->setTabVisible(m_featureTabIndex,
+                                                                   showTabFlag);
 #endif
         
         if (m_neuroglancerAnnotationTabIndex >= 0) m_tabWidget->setTabEnabled(m_neuroglancerAnnotationTabIndex, haveNeuroAnn);

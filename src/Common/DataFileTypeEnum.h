@@ -132,12 +132,14 @@ public:
         OPTIONS_INCLUDE_CONNECTIVITY_FIBER_TRAJ_DYNAMIC = 2,
         /** Include the parcel dynamic data file type */
         OPTIONS_INCLUDE_CONNECTIVITY_PARCEL_DYNAMIC = 4,
+        /** Include the Feature File only if it is enabled */
+        OPTIONS_INCLUDE_FEATURE_FILE_ONLY_IF_ENABLED = 8,
         /** Include the metric dynamic data file type */
-        OPTIONS_INCLUDE_METRIC_DENSE_DYNAMIC = 8,
+        OPTIONS_INCLUDE_METRIC_DENSE_DYNAMIC = 16,
         /** Include the volume dynamic data file type */
-        OPTIONS_INCLUDE_VOLUME_DENSE_DYNAMIC = 16,
+        OPTIONS_INCLUDE_VOLUME_DENSE_DYNAMIC = 32,
         /** Include the unknown data file type */
-        OPTIONS_INCLUDE_UNKNOWN = 32
+        OPTIONS_INCLUDE_UNKNOWN = 64
     };
     
     enum DialogFilterShowType {
