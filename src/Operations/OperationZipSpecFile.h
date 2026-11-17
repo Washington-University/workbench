@@ -47,9 +47,10 @@ namespace caret {
                                   const ProgressMode progressMode,
                                   const bool skipMissing);
         
-    private:
         static void addChildDataFiles(const AString& dataFileName,
                                       std::vector<AString>& childDataFileNamesOut);
+    private:
+
     };
     typedef TemplateAutoOperation<OperationZipSpecFile> AutoOperationZipSpecFile;
 }

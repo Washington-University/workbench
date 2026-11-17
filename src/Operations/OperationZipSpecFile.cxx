@@ -26,6 +26,7 @@
 #include "FileInformation.h"
 #include "HistologySlicesFile.h"
 #include "MetaVolumeFile.h"
+#include "NeuroglancerAnnotationFile.h"
 #include "OperationZipSpecFile.h"
 #include "OperationException.h"
 #include "SpecFile.h"
@@ -454,7 +455,17 @@ OperationZipSpecFile::addChildDataFiles(const AString& dataFileName,
             case DataFileTypeEnum::METRIC_DYNAMIC:
                 break;
             case DataFileTypeEnum::NEUROGLANCER_ANNOTATION:
-                CaretLogWarning("Need to get child files of Neuroglancer Annotations");
+                try {
+                    /*
+                     * Use the 'static' method since it does not read the file and
+                     * thus is much faster
+                     */
+                    childDataFileNamesOut = NeuroglancerAnnotationFile::getChildDataFilePathNames(dataFileName);
+                }
+                catch (const DataFileException& dfe) {
+                    CaretLogWarning("Error reading Neuroglancer Annotation File to get child data files: "
+                                    + dfe.whatString());
+                }
                 break;
             case DataFileTypeEnum::FEATURE:
                 break;
