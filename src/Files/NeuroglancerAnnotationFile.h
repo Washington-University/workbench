@@ -102,6 +102,10 @@ namespace caret {
 
         void setLeftNegxPosteriorPoszInferiorPosYOrientation(const bool status);
         
+        virtual std::vector<AString> getChildDataFilePathNames() const override;
+        
+        static std::vector<AString> getChildDataFilePathNames(const AString infoFileName);
+        
         void readFile(const AString& filename);
         
         void writeFile(const AString& filename);

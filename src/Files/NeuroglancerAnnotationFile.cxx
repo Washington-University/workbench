@@ -23,7 +23,12 @@
 #include "NeuroglancerAnnotationFile.h"
 #undef __NEUROGLANCER_ANNOTATION_FILE_DECLARE__
 
+#include <QDir>
+#include <QDirIterator>
+#include <QFileInfo>
+
 #include "CaretAssert.h"
+#include "CaretLogger.h"
 #include "DataFileContentInformation.h"
 #include "DataFileException.h"
 #include "FeatureLabel.h"
@@ -757,5 +762,81 @@ NeuroglancerAnnotationFile::printDebugAnnotations()
             std::cout << "   RGBA Hex=" << rHex << ", " << gHex << ", " << bHex << ", " << aHex << std::endl;
         }
     }
-
 }
+
+/**
+ * @return Names (absolute path) of all child data files of this file.
+ * This includes the by_id and other directories and fiile in the
+ * hierarchy in the same directory as the 'info' file.
+ *
+ * It is not necessary to read the 'info' file so calling the static method
+ * will be faster if the 'info' file has not been read.
+ */
+std::vector<AString>
+NeuroglancerAnnotationFile::getChildDataFilePathNames() const
+{
+    return getChildDataFilePathNames(getFileName());
+}
+
+/**
+ * @return Names (absolute path) of all child data files of the given 'info' file.
+ * This includes the by_id and other directories and fiile in the
+ * hierarchy in the same directory as the 'info' file.
+ * @param infoFileName
+ *   Absolute path to 'info' file.
+ */
+std::vector<AString>
+NeuroglancerAnnotationFile::getChildDataFilePathNames(const AString infoFileName)
+{
+    std::vector<AString> namesOut;
+    
+    const QFileInfo fileInfo(infoFileName);
+    if (fileInfo.fileName() != "info") {
+        const AString message("Name of file passed to NeuroglancerAnnotationFile::getChildDataFilePathNames "
+                              "must be 'info'.  Name is \""
+                              + infoFileName
+                              + "\"");
+        CaretAssertMessage(0, message);
+        CaretLogSevere(message);
+        return namesOut;
+    }
+    
+    if ( ! fileInfo.isAbsolute()) {
+        const AString message("'info' file must be an absolute path.  Input 'info' file is \""
+                              + infoFileName
+                              + "\"");
+        CaretAssertMessage(0, message);
+        CaretLogSevere(message);
+        return namesOut;
+    }
+    /*
+     * It appears that a neuroglancer data set consists of an
+     * 'info' file and all other files are in sub-directories
+     * named 'by_id', 'rel_cluster_annotation_ind', 'spatial#', etc.
+     *
+     * So only include files that are directories at the same
+     * level of the 'info' file.   Note: that usesrs could put
+     * other files in the same directory as the 'info' file
+     * and we want to exclude these files.  Also note that
+     * we exclude "." and "..".
+     */
+    QDirIterator infoDirIterator(fileInfo.path(),
+                                 (QDir::Dirs
+                                  | QDir::NoDotAndDotDot));
+    while (infoDirIterator.hasNext()) {
+        /*
+         * Use QDirIterator to find files recursively.
+         * Note: that symbolic links are not followed.
+         */
+        QDirIterator dirIterator(infoDirIterator.next(),
+                                 QDir::Files,
+                                 QDirIterator::Subdirectories);
+        while (dirIterator.hasNext()) {
+            namesOut.push_back(dirIterator.next());
+        }
+    }
+    
+    return namesOut;
+    
+}
+
