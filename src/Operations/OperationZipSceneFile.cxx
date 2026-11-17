@@ -24,8 +24,9 @@
 #include "EventManager.h"
 #include "EventProgressUpdate.h"
 #include "FileInformation.h"
-#include "OperationZipSceneFile.h"
 #include "OperationException.h"
+#include "OperationZipSceneFile.h"
+#include "OperationZipSpecFile.h"
 #include "Scene.h"
 #include "SceneAttributes.h"
 #include "SceneClass.h"
@@ -245,6 +246,21 @@ void OperationZipSceneFile::createZipFile(ProgressObject* myProgObj,
                         }
                     }
                 }
+            }
+            
+            /*
+             * Need to get child data files that are not listed in the spec file.
+             * This is for Histology, MetaVolume, and Neuroglancer Annotation.
+             */
+            const int numNamesWithoutChildFiles = (int)tempNames.size();
+            for (int k = 0; k < numNamesWithoutChildFiles; ++k)
+            {
+                std::vector<AString> childDataFileNames;
+                CaretAssertVectorIndex(tempNames, k);
+                OperationZipSpecFile::addChildDataFiles(tempNames[k],
+                                                        childDataFileNames);
+                tempNames.insert(tempNames.end(),
+                                 childDataFileNames.begin(), childDataFileNames.end());
             }
             
             int numNames = (int)tempNames.size();
