@@ -247,22 +247,7 @@ void OperationZipSceneFile::createZipFile(ProgressObject* myProgObj,
                     }
                 }
             }
-            
-            /*
-             * Need to get child data files that are not listed in the spec file.
-             * This is for Histology, MetaVolume, and Neuroglancer Annotation.
-             */
-            const int numNamesWithoutChildFiles = (int)tempNames.size();
-            for (int k = 0; k < numNamesWithoutChildFiles; ++k)
-            {
-                std::vector<AString> childDataFileNames;
-                CaretAssertVectorIndex(tempNames, k);
-                OperationZipSpecFile::addChildDataFiles(tempNames[k],
-                                                        childDataFileNames);
-                tempNames.insert(tempNames.end(),
-                                 childDataFileNames.begin(), childDataFileNames.end());
-            }
-            
+                        
             int numNames = (int)tempNames.size();
             for (int k = 0; k < numNames; ++k)
             {
@@ -292,6 +277,20 @@ void OperationZipSceneFile::createZipFile(ProgressObject* myProgObj,
             }
         }
     }
+    
+    /*
+     * Need to get child data files that are not listed in the spec file.
+     * This is for Histology, MetaVolume, and Neuroglancer Annotation.
+     */
+    const std::set<AString> allFilesCopy(allFiles);
+    for (const AString& dataFileName : allFilesCopy)
+    {
+        std::vector<AString> childDataFileNames;
+        OperationZipSpecFile::addChildDataFiles(dataFileName,
+                                                childDataFileNames);
+        allFiles.insert(childDataFileNames.begin(), childDataFileNames.end());
+    }
+
     EventProgressUpdate progressEvent(0, allFiles.size(), 0, "Creating ZIP File");
     EventManager::get()->sendEvent(progressEvent.getPointer());
 
