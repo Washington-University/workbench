@@ -192,7 +192,7 @@ VolumePlaneIntersection::intersectWithPlane(const Plane& plane,
 }
 
 /**
- * Sort the intersection points around the center
+ * Sort the intersection points around the center.  Duplicates are also removed.
  * @param plane
  *    The plane
  * @param centerOut
@@ -226,7 +226,6 @@ VolumePlaneIntersection::sortIntersectionPoints(const Plane& plane,
      * Use a map (angle, point) for sorting
      */
     std::map<float, Vector3D> pointsSorted;
-
     Vector3D normalVector;
     plane.getNormalVector(normalVector);
     
@@ -243,8 +242,6 @@ VolumePlaneIntersection::sortIntersectionPoints(const Plane& plane,
     for (auto& p : pointsSorted) {
         intersectionPoints.push_back(p.second);
     }
-    
-    CaretAssert(numPoints == static_cast<int32_t>(intersectionPoints.size()));
 }
 
 /**
