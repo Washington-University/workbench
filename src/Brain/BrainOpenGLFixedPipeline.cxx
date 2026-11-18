@@ -4954,7 +4954,9 @@ BrainOpenGLFixedPipeline::setupVolumeDrawInfo(BrowserTabContent* browserTabConte
             break;
     }
 
-        
+    bool unsupportedMetaVolumeFlag(false);
+    bool metaVolumeIsUnderlayFlag(false);
+    
     const int32_t tabIndex(browserTabContent->getTabNumber());
     OverlaySet* overlaySet = browserTabContent->getOverlaySet();
     const int32_t numberOfOverlays = overlaySet->getNumberOfDisplayedOverlays();
@@ -4972,6 +4974,7 @@ BrainOpenGLFixedPipeline::setupVolumeDrawInfo(BrowserTabContent* browserTabConte
                     if (metaVolumeFile != NULL) {
                         if ( ! includeMetaVolumesFlag) {
                             metaVolumeFile = NULL;
+                            unsupportedMetaVolumeFlag = true;
                         }
                     }
                     else {
@@ -5009,7 +5012,7 @@ BrainOpenGLFixedPipeline::setupVolumeDrawInfo(BrowserTabContent* browserTabConte
                                 if (statistics != NULL) {
                                     bool useIt = true;
                                     
-                                    if (volumeDrawInfoOut.empty() == false) {
+                                    if ( ! volumeDrawInfoOut.empty()) {
                                         /*
                                          * If previous volume is the same as this
                                          * volume, there is no need to draw it twice.
@@ -5033,7 +5036,22 @@ BrainOpenGLFixedPipeline::setupVolumeDrawInfo(BrowserTabContent* browserTabConte
                                                            mapIndex,
                                                            tabIndex,
                                                            opacity);
-                                        volumeDrawInfoOut.push_back(vdi);
+                                        if (metaVolumeFile != NULL) {
+                                            if (volumeDrawInfoOut.empty()) {
+                                                /*
+                                                 * Meta-volume CANNOT be underlay
+                                                 * so DO NOT add it to volumeDrawInfoOut
+                                                 */
+                                                metaVolumeIsUnderlayFlag = true;
+                                            }
+                                            else {
+                                                volumeDrawInfoOut.push_back(vdi);
+                                            }
+                                        }
+                                        else {
+                                            CaretAssert(volumeFile);
+                                            volumeDrawInfoOut.push_back(vdi);
+                                        }
                                     }
                                 }
                             }
@@ -5059,6 +5077,27 @@ BrainOpenGLFixedPipeline::setupVolumeDrawInfo(BrowserTabContent* browserTabConte
                     }
                 }
             }
+        }
+    }
+
+    if (unsupportedMetaVolumeFlag) {
+        static bool loggedFlag(false);
+        if ( ! loggedFlag) {
+            loggedFlag = true;
+            const AString message("Meta-volumes are in the overlays and are only supported "
+                                  "in MPR Mode.  "
+                                  "Note: this message is displayed one time in this session.");
+            CaretLogWarning(message);
+        }
+    }
+    else if (metaVolumeIsUnderlayFlag) {
+        static bool loggedFlag(false);
+        if ( ! loggedFlag) {
+            loggedFlag = true;
+            const AString message("Underlay cannot be a meta-volume file.  Select a "
+                                  "volume file as the underlay or load a volume file.  "
+                                  "Note: this message is displayed one time in this session.");
+            CaretLogWarning(message);
         }
     }
 }
@@ -5090,6 +5129,10 @@ BrainOpenGLFixedPipeline::drawVolumeModel(const BrainOpenGLViewportContent* view
     this->setupVolumeDrawInfo(browserTabContent,
                               brain,
                               volumeDrawInfo);
+    
+    if (volumeDrawInfo.empty()) {
+        return;
+    }
     
     VolumeSliceDrawingTypeEnum::Enum sliceDrawingType = browserTabContent->getVolumeSliceDrawingType();
     VolumeSliceProjectionTypeEnum::Enum sliceProjectionType = browserTabContent->getVolumeSliceProjectionType();
@@ -11004,3 +11047,4 @@ BrainOpenGLFixedPipeline::VolumeDrawInfo::VolumeDrawInfo(CaretMappableDataFile* 
         }
     }
 }
+
