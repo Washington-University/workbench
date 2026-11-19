@@ -182,6 +182,7 @@ namespace caret {
     protected:
         void changeEvent(QEvent *event) override;
         void closeEvent(QCloseEvent* event) override;
+        virtual void customEvent(QEvent* event) override;
         void keyPressEvent(QKeyEvent* event) override;
         
         void processGlobalShortcut(const GlobalShortcutEnum::Enum shortcutCode);

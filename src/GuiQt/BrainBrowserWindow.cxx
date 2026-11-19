@@ -71,6 +71,7 @@
 #include "DataFileEditorDialog.h"
 #include "DataFileException.h"
 #include "DeveloperFlagsEnum.h"
+#include "DisplayMessageCustomQEvent.h"
 #include "DisplayPropertiesImages.h"
 #include "EventBrowserWindowNew.h"
 #include "CaretLogger.h"
@@ -340,6 +341,13 @@ m_browserWindowIndex(browserWindowIndex)
      * Allows keyboard events
      */
     setFocusPolicy(Qt::StrongFocus);
+    
+    /*
+     * Sets this window as a receiver for receiving the
+     * DisplayMessageCustomQEvent that can be sent from
+     * any thread since it uses the QEvent system.
+     */
+    DisplayMessageCustomQEvent::addMessageReceiverWidget(this);
 }
 
 /**
@@ -347,6 +355,8 @@ m_browserWindowIndex(browserWindowIndex)
  */
 BrainBrowserWindow::~BrainBrowserWindow()
 {
+    DisplayMessageCustomQEvent::removeMessageReceiverWidget(this);
+
     std::unique_ptr<EventBrowserWindowContent> bwc = EventBrowserWindowContent::deleteWindowContent(m_browserWindowIndex);
     EventManager::get()->sendEvent(bwc->getPointer());
     m_browserWindowContent = NULL;
@@ -973,6 +983,38 @@ BrainBrowserWindow::closeEvent(QCloseEvent* event)
     }
     else {
         event->ignore();
+    }
+}
+
+/**
+ * Called for custom events
+ */
+void
+BrainBrowserWindow::customEvent(QEvent* event)
+{
+    if (event->type() == DisplayMessageCustomQEvent::getMyEventType()) {
+        DisplayMessageCustomQEvent* messageEvent(dynamic_cast<DisplayMessageCustomQEvent*>(event));
+        CaretAssert(messageEvent);
+        switch (messageEvent->getMessageType()) {
+            case DisplayMessageCustomQEvent::MessageType::CRITICAL:
+                WuQMessageBoxTwo::critical(this,
+                                           "Critical",
+                                           messageEvent->getMessage());
+                break;
+            case DisplayMessageCustomQEvent::MessageType::INFORMATION:
+                WuQMessageBoxTwo::information(this,
+                                              "Information",
+                                              messageEvent->getMessage());
+                break;
+            case DisplayMessageCustomQEvent::MessageType::WARNING:
+                WuQMessageBoxTwo::warning(this,
+                                          "Warning",
+                                          messageEvent->getMessage());
+                break;
+        }
+    }
+    else {
+        QMainWindow::customEvent(event);
     }
 }
 

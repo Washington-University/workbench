@@ -32,8 +32,10 @@
 #include <limits>
 #include <cmath>
 
+#include <QApplication>
 #include <QStringList>
 #include <QImage>
+#include <QWidget>
 
 #include "AnnotationBrowserTab.h"
 #include "AnnotationColorBar.h"
@@ -88,6 +90,7 @@
 #include "ControlPoint3D.h"
 #include "DeveloperFlagsEnum.h"
 #include "DisplayGroupEnum.h"
+#include "DisplayMessageCustomQEvent.h"
 #include "DisplayPropertiesAnnotation.h"
 #include "DisplayPropertiesBorders.h"
 #include "DisplayPropertiesFiberOrientation.h"
@@ -5087,7 +5090,7 @@ BrainOpenGLFixedPipeline::setupVolumeDrawInfo(BrowserTabContent* browserTabConte
             const AString message("Meta-volumes are in the overlays and are only supported "
                                   "in MPR Mode.  "
                                   "Note: this message is displayed one time in this session.");
-            CaretLogWarning(message);
+            DisplayMessageCustomQEvent::sendWarningMessageEvent(message);
         }
     }
     else if (metaVolumeIsUnderlayFlag) {
@@ -5097,7 +5100,7 @@ BrainOpenGLFixedPipeline::setupVolumeDrawInfo(BrowserTabContent* browserTabConte
             const AString message("Underlay cannot be a meta-volume file.  Select a "
                                   "volume file as the underlay or load a volume file.  "
                                   "Note: this message is displayed one time in this session.");
-            CaretLogWarning(message);
+            DisplayMessageCustomQEvent::sendWarningMessageEvent(message);
         }
     }
 }

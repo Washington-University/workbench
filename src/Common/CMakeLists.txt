@@ -37,6 +37,7 @@ IF(WORKBENCH_USE_CMAKE_AUTOMOC)
 ELSE()
     SET(MOC_INPUT_HEADER_FILES
         CaretHttpManager.h
+	DisplayMessageCustomQEvent.h
         RecentFileItemsContainer.h
     )
 
@@ -116,6 +117,7 @@ DeveloperFlagsEnum.h
 DisplayGroupAndTabItemInterface.h 
 DisplayGroupEnum.h
 DisplayHighDpiModeEnum.h
+DisplayMessageCustomQEvent.h
 ElapsedTimer.h
 Event.h
 EventAlertUser.h
@@ -298,6 +300,7 @@ DeveloperFlagsEnum.cxx
 DisplayGroupAndTabItemInterface.cxx
 DisplayGroupEnum.cxx
 DisplayHighDpiModeEnum.cxx
+DisplayMessageCustomQEvent.cxx
 ElapsedTimer.cxx
 Event.cxx
 EventAlertUser.cxx
