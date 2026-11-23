@@ -1246,10 +1246,37 @@ IdentificationFormattedTextGenerator::generateSurfaceDataIdentificationText(Html
         if (cmdf == NULL) {
             if (cdsf == NULL) {
                 labelFile = dynamic_cast<LabelFile*>(mapFile);
-                if (labelFile == NULL) {
+                if (labelFile != NULL) {
+                    /*
+                     * Must be compatible with surface
+                     */
+                    if ((labelFile->getStructure() != surface->getStructure())
+                        || (labelFile->getNumberOfNodes() != surface->getNumberOfNodes())) {
+                        labelFile = NULL;
+                    }
+                }
+                else  {
                     metricDynConnFile = dynamic_cast<MetricDynamicConnectivityFile*>(mapFile);
-                    if (metricDynConnFile == NULL) {
+                    if (metricDynConnFile != NULL) {
+                        /*
+                         * Must be compatible with surface
+                         */
+                        if ((metricDynConnFile->getStructure() != surface->getStructure())
+                            || (metricDynConnFile->getNumberOfNodes() != surface->getNumberOfNodes())) {
+                            metricDynConnFile = NULL;
+                        }
+                    }
+                    else {
                         metricFile = dynamic_cast<MetricFile*>(mapFile);
+                        if (metricFile != NULL) {
+                            /*
+                             * Must be compatible with surface
+                             */
+                            if ((metricFile->getStructure() != surface->getStructure())
+                                || (metricFile->getNumberOfNodes() != surface->getNumberOfNodes())) {
+                                metricFile = NULL;
+                            }
+                        }
                     }
                 }
             }
