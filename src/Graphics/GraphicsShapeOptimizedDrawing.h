@@ -52,6 +52,10 @@ namespace caret {
                                const float diameter,
                                const RgbaUnsignedByte& rgba);
         
+        static void drawSpheres(const std::vector<Vector3D>& xyz,
+                               const float diameter,
+                               const RgbaUnsignedByte& rgba);
+        
         static void drawSquare(const float width,
                                const RgbaUnsignedByte& rgba);
         

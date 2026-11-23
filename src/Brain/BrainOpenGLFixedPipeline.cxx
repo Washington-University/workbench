@@ -32,10 +32,8 @@
 #include <limits>
 #include <cmath>
 
-#include <QApplication>
 #include <QStringList>
 #include <QImage>
-#include <QWidget>
 
 #include "AnnotationBrowserTab.h"
 #include "AnnotationColorBar.h"
@@ -131,6 +129,7 @@
 #include "GraphicsPrimitiveV3fN3fC4f.h"
 #include "GraphicsRegionSelectionBox.h"
 #include "GraphicsShape.h"
+#include "GraphicsUtilitiesOpenGL.h"
 #include "GraphicsViewport.h"
 #include "GroupAndNameHierarchyModel.h"
 #include "IdentifiedItemUniversal.h"
@@ -3979,6 +3978,7 @@ BrainOpenGLFixedPipeline::drawBorder(const BorderDrawInfo& borderDrawInfo)
         drawType = BorderDrawingTypeEnum::DRAW_AS_POINTS_SPHERES;
     }
     
+    bool drawOpenGLPoints = false;
     bool drawSphericalPoints = false;
     bool drawSquarePoints = false;
     bool drawLineSegments  = false;
@@ -3999,6 +3999,21 @@ BrainOpenGLFixedPipeline::drawBorder(const BorderDrawInfo& borderDrawInfo)
         case BorderDrawingTypeEnum::DRAW_AS_POINTS_AND_LINES:
             drawLineSegments = true;
             drawSphericalPoints = true;
+            break;
+        case BorderDrawingTypeEnum::DRAW_AS_TESTING_MODE_ONE:
+            if (borderDrawInfo.isSelect) {
+                /*
+                 * Use older spheres for SELECTION since selection is
+                 * encoded as RGB.  Faster spheres may alter the RGB
+                 * values slightly which messes up identification.
+                 */
+                drawSphericalPoints = true;
+            }
+            else {
+                drawOpenGLPoints = true;
+            }
+            break;
+        case BorderDrawingTypeEnum::DRAW_AS_TESTING_MODE_TWO:
             break;
     }
     
@@ -4059,6 +4074,16 @@ BrainOpenGLFixedPipeline::drawBorder(const BorderDrawInfo& borderDrawInfo)
         }
     }
     
+    /*
+     * For fast symbols
+     */
+    std::unique_ptr<Vector3D> fastSymbolFirstPointXYZ;
+    std::unique_ptr<Vector3D> fastSymbolLastPointXYZ;
+    std::vector<Vector3D> fastSymbolPointsXYZ;
+    if (drawOpenGLPoints) {
+        fastSymbolPointsXYZ.reserve(numBorderPoints);
+    }
+
     /*
      * Due to the possibility of 'unstretched lines' not being drawn
      * must OPENGL_LINES must be used since there is no way to skip
@@ -4254,6 +4279,24 @@ BrainOpenGLFixedPipeline::drawBorder(const BorderDrawInfo& borderDrawInfo)
                     pointsPrimitive->addVertex(xyz);
                 }
             }
+            
+            if (drawOpenGLPoints) {
+                if (isHighlightEndPoints) {
+                    if (i == 0) {
+                        fastSymbolFirstPointXYZ.reset(new Vector3D(xyz));
+                    }
+                    else if (i == (numBorderPoints - 1)) {
+                        fastSymbolLastPointXYZ.reset(new Vector3D(xyz));
+                    }
+                    else {
+                        fastSymbolPointsXYZ.push_back(xyz);
+                    }
+                }
+                else {
+                    fastSymbolPointsXYZ.push_back(xyz);
+                }
+            }
+            
             if (linesPrimitive) {
                 if (drawLineSegments) {
                     if (lastPointForLineValidFlag) {
@@ -4322,6 +4365,30 @@ BrainOpenGLFixedPipeline::drawBorder(const BorderDrawInfo& borderDrawInfo)
             if (lastPointPrimitive->isValid()) {
                 GraphicsEngineDataOpenGL::draw(lastPointPrimitive.get());
             }
+        }
+    }
+    else if (drawOpenGLPoints) {
+        if ( ! fastSymbolPointsXYZ.empty()) {
+            glPointSize(GraphicsUtilitiesOpenGL::convertMillimetersToPixels(pointDiameter));
+            glEnable(GL_POINT_SMOOTH);
+            glDisable(GL_LIGHTING);
+            glBegin(GL_POINTS);
+            if (fastSymbolFirstPointXYZ) {
+                glColor4ubv(highlightFirstPointRGBA);
+                glVertex3fv(*fastSymbolFirstPointXYZ);
+            }
+            if (fastSymbolLastPointXYZ) {
+                glColor4ubv(highlightLastPointRGBA);
+                glVertex3fv(*fastSymbolLastPointXYZ);
+            }
+            glEnd();
+            
+            glBegin(GL_POINTS);
+            glColor4ubv(solidColorRGBA);
+            for (const Vector3D& xyz : fastSymbolPointsXYZ) {
+                glVertex3fv(xyz);
+            }
+            glEnd();
         }
     }
     if (linesIdentificationPrimitive) {

@@ -82,16 +82,24 @@ BorderDrawingTypeEnum::initialize()
                                              "Polylines"));
     
     enumData.push_back(BorderDrawingTypeEnum(DRAW_AS_POINTS_SPHERES,
-                                    "DRAW_AS_POINTS_SPHERES", 
-                                    "Spheres"));
+                                             "DRAW_AS_POINTS_SPHERES",
+                                             "Spheres"));
     
-    enumData.push_back(BorderDrawingTypeEnum(DRAW_AS_POINTS_SQUARES, 
+    enumData.push_back(BorderDrawingTypeEnum(DRAW_AS_POINTS_SQUARES,
                                              "DRAW_AS_POINTS_SQUARES", 
                                              "Squares"));
     
     enumData.push_back(BorderDrawingTypeEnum(DRAW_AS_POINTS_AND_LINES, 
                                     "DRAW_AS_POINTS_AND_LINES", 
                                     "Spheres and Lines"));
+    
+    enumData.push_back(BorderDrawingTypeEnum(DRAW_AS_TESTING_MODE_ONE,
+                                             "DRAW_AS_TESTING_MODE_ONE",
+                                             "Testing Mode 1"));
+    
+    enumData.push_back(BorderDrawingTypeEnum(DRAW_AS_TESTING_MODE_TWO,
+                                             "DRAW_AS_TESTING_MODE_TWO",
+                                             "Testing Mode 2"));
     
 }
 

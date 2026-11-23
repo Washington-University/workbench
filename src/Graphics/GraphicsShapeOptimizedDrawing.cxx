@@ -56,7 +56,9 @@ GraphicsShapeOptimizedDrawing::drawOctahedron(const float diameter,
 }
 
 /**
- * Draw a octahedron with the given diameter and rgba color at the current location
+ * Draw a octahedron with the given diameter and rgba color at the at the XYZ
+ * @param xyz
+ *    XYZ for each sphere
  * @param diameter
  *    Diameter of the sphere
  * @param rgba
@@ -88,7 +90,9 @@ GraphicsShapeOptimizedDrawing::drawSphere(const float diameter,
 }
 
 /**
- * Draw a sphere with the given diameter and rgba color at the current location
+ * Draw a sphere with the given diameter and rgba color at the XYZ
+ * @param xyz
+ *    XYZ for each sphere
  * @param diameter
  *    Diameter of the sphere
  * @param rgba
@@ -102,6 +106,28 @@ GraphicsShapeOptimizedDrawing::drawSphere(const Vector3D& xyz,
     getInstance()->drawSphereImplementation(xyz,
                                             diameter,
                                             rgba);
+}
+
+/**
+ * Draw spheres for each XYZ with the given diameter and rgba color
+ * @param xyz
+ *    XYZ for each sphere
+ * @param diameter
+ *    Diameter of the sphere
+ * @param rgba
+ *    Rgba Color components
+ */
+void
+GraphicsShapeOptimizedDrawing::drawSpheres(const std::vector<Vector3D>& xyz,
+                                           const float diameter,
+                                           const RgbaUnsignedByte& rgba)
+{
+    GraphicsShapeOptimizedDrawing* instance(getInstance());
+    for (const auto& p : xyz) {
+        instance->drawSphereImplementation(p,
+                                           diameter,
+                                           rgba);
+    }
 }
 
 /**
@@ -120,7 +146,9 @@ GraphicsShapeOptimizedDrawing::drawSquare(const float width,
 }
 
 /**
- * Draw a sphere with the given width and rgba color at the current location
+ * Draw a square with the given width and rgba color at the XYZ
+ * @param xyz
+ *    XYZ for each sphere
  * @param width
  *    Width of the sphere
  * @param rgba
@@ -157,8 +185,8 @@ GraphicsShapeOptimizedDrawing::getInstance()
 GraphicsShapeOptimizedDrawing::GraphicsShapeOptimizedDrawing()
 : CaretObject()
 {
-    const int32_t numberOfSlices(2);
-    const int32_t numberOfStacks(2);
+    const int32_t numberOfSlices(4);
+    const int32_t numberOfStacks(4);
     const bool joinWithDegeneratesFlag(true);
     m_sphereTriangleStripInfo.reset(createSphereTriangleStrips(numberOfSlices,
                                                          numberOfStacks,

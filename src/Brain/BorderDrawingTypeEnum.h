@@ -44,7 +44,11 @@ public:
         /** draw as square points */
         DRAW_AS_POINTS_SQUARES,
         /** draw as points and lines */
-        DRAW_AS_POINTS_AND_LINES
+        DRAW_AS_POINTS_AND_LINES,
+        /** draw using testing mode 1*/
+        DRAW_AS_TESTING_MODE_ONE,
+        /** draw using testing mode 2*/
+        DRAW_AS_TESTING_MODE_TWO
     };
 
 
