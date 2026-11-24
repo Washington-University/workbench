@@ -56,32 +56,32 @@ CommandClassCreateEnum::getHelpInformation(const AString& /*programName*/)
                         "Create enumerated type header (.h) and implementation (.cxx) files.\n"
                         "\n"
                         "Usage:  <enum-class-name>\n"
-                        "        <number-of-values>\n"
-                        "        <auto-number>\n"
+                        "        <enum-name-1>\n"
+                        "        [enum-name-2] [enum-name-3] ...\n"
                         "        [-description <text description of enum>]\n"
+                        "        [-extra-enums <prefix> <count>]\n"
                         "\n"
-                        "    enum-class-name\n"
-                        "        Name of the enumerated type.  Must end in \"Enum\"\n"
+                        "    <enum-class-name>\n"
+                        "        Required name of the enumerated type.  Must end in \"Enum\"\n"
+                        "\n"
+                        "    <enum-name-1>\n"
+                        "        Required name of first enumerated value.\n"
                         "    \n"
-                        "    number-of-values\n"
-                        "        Number of values in the enumerated type.\n"
-                        "    \n"
-                        "    auto-number\n"
-                        "        Automatically generated integer codes corresponding\n"
-                        "        to the enumerated values.  Value for this parameter\n"
-                        "        are \"true\" and \"false\".\n"
-                        "    \n"
-                        "    [enum-name-1] [enum-name-2]...[enum-name-N]\n"
-                        "        Optional names for the enumerated values.  \n"
-                        "        \n"
-                        "        If the number of names listed is greater than\n"
-                        "        the \"number-of-values\" parameter, the \"number-of-values\"\n"
-                        "        will become the number of names.  If the number\n"
-                        "        of names is is less than the \"number-of-values\",\n"
-                        "        empty entries will be created.\n"
+                        "    [enum-name-2] [enum-name-3]\n"
+                        "        Optional additional names of enumerated values.\n"
                         "        \n"
                         "    [-description <text description of enum>]\n"
-                        "        Optional description of enum's purpose/function for doxygen comment\n"
+                        "        Optional description of enum's purpose/function for doxygen comment.\n"
+                        "        \n"
+                        "    [-extra-enums <prefix> <count>]\n"
+                        "        Generate additional enums that begin with <prefix> followed by\n"
+                        "        by an underscore and a number ranging from 1 to <count>."
+                        "        \n"
+                        "    [-no-auto-number]\n"
+                        "        Do not auto-number the integer code.  Integer code will be a \n"
+                        "        parameter to the constructor.  Otherwise, integer code is \n"
+                        "        generated in the constructor, starting at 0 and incrementing\n"
+                        "        each time the constructor is called.\n"
                         );
     return helpInfo; 
 }
@@ -100,11 +100,14 @@ void
 CommandClassCreateEnum::executeOperation(ProgramParameters& parameters)
 {
     const AString enumClassName = parameters.nextString("Enum Class Name");
-    int32_t numberOfEnumValues = parameters.nextInt("Number of Enum Values");
-    const bool isAutoNumber = parameters.nextBoolean("Auto Number (true/false)");
+    std::vector<AString> enumValueNames;
+    enumValueNames.push_back(parameters.nextString("enum-name-1"));
+
+    bool autoNumberFlag(true);
 
     AString description;
-    std::vector<AString> enumValueNames;
+    AString extraEnumsPrefix;
+    int extraEnumsCount(0);
     while (parameters.hasNext()) {
         const AString paramValue(parameters.nextString("Parameter"));
         if (paramValue == "-description") {
@@ -115,14 +118,33 @@ CommandClassCreateEnum::executeOperation(ProgramParameters& parameters)
                 throw CommandException("Description missing for -description option");
             }
         }
+        else if (paramValue == "-extra-enums") {
+            if (parameters.hasNext()) {
+                extraEnumsPrefix = parameters.nextString("Extra enums prefix");
+                if (parameters.hasNext()) {
+                    extraEnumsCount = parameters.nextInt("Extra enums count");
+                }
+            }
+            AString msg;
+            if (extraEnumsPrefix.isEmpty()) {
+                msg.appendWithNewLine("Extra enums prefix is missing or empty.");
+            }
+            if (extraEnumsCount <= 0) {
+                msg.appendWithNewLine("Extra enums count is invalid.");
+            }
+        }
+        else if (paramValue == "-no-auto-number") {
+            autoNumberFlag = false;
+        }
         else {
             enumValueNames.push_back(paramValue.toUpper());
         }
     }
-    const int32_t numEnumValueNames = static_cast<int32_t>(enumValueNames.size());
-    if (numEnumValueNames > 0) {
-        if (numEnumValueNames > numberOfEnumValues) {
-            numberOfEnumValues = numEnumValueNames;
+    if (extraEnumsCount > 0) {
+        for (int32_t i = 1; i <= extraEnumsCount; i++) {
+            enumValueNames.push_back(extraEnumsPrefix
+                                     + "_"
+                                     + AString::number(i));
         }
     }
     
@@ -131,7 +153,7 @@ CommandClassCreateEnum::executeOperation(ProgramParameters& parameters)
     }
 
     AString errorMessage;
-    if (enumClassName.endsWith("Enum") == false) {
+    if ( ! enumClassName.endsWith("Enum")) {
         errorMessage += "Name of class MUST end with \"Enum\".\n";
     }
     if (enumClassName[0].isLower()) {
@@ -150,7 +172,7 @@ CommandClassCreateEnum::executeOperation(ProgramParameters& parameters)
         errorMessage += implementationFileName + " exists and this command will not overwrite it.\n";
     }
     
-    if (errorMessage.isEmpty() == false) {
+    if ( ! errorMessage.isEmpty()) {
         throw CommandException(errorMessage);
     }    
     
@@ -164,16 +186,16 @@ CommandClassCreateEnum::executeOperation(ProgramParameters& parameters)
                            enumClassName, 
                            ifndefName, 
                            ifdefNameStaticDeclarations, 
-                           numberOfEnumValues,
+                           enumValueNames.size(),
                            enumValueNames,
-                           isAutoNumber);
+                           autoNumberFlag);
     
     this->createImplementationFile(implementationFileName,
                                    enumClassName, 
                                    ifdefNameStaticDeclarations, 
-                                   numberOfEnumValues,
+                                   enumValueNames.size(),
                                    enumValueNames,
-                                   isAutoNumber,
+                                   autoNumberFlag,
                                    description);
 }
 
@@ -210,7 +232,7 @@ CommandClassCreateEnum::createHeaderFile(const AString& outputFileName,
     t += ("#define " + ifndefName + "\n");
     t += this->getCopyright();
     t += ("\n");
-    t += ("#include <stdint.h>\n");
+    t += ("#include <cstdint>\n");
     t += ("#include <vector>\n");
     t += ("#include \"AString.h\"\n");
     t += ("\n");
@@ -265,7 +287,7 @@ CommandClassCreateEnum::createHeaderFile(const AString& outputFileName,
     t += ("\n");
     t += ("private:\n");
     t += ("    " + enumClassName + "(const Enum enumValue, \n");
-    if (isAutoNumber == false) {
+    if ( ! isAutoNumber) {
         t += ("                 const int32_t integerCode, \n");
     }
     t += ("                 const AString& name,\n");
@@ -386,7 +408,7 @@ CommandClassCreateEnum::createImplementationFile(const AString& outputFileName,
     t += (" *\n");
     t += (" * @param enumValue\n");
     t += (" *    An enumerated value.\n");
-    if (isAutoNumber == false) {
+    if ( ! isAutoNumber) {
         t += (" * @param integerCode\n");
         t += (" *    Integer code for this enumerated value.\n");
         t += (" *\n");
@@ -398,7 +420,7 @@ CommandClassCreateEnum::createImplementationFile(const AString& outputFileName,
     t += (" *    User-friendly name for use in user-interface.\n");
     t += (" */\n");
     t += ("" + enumClassName + "::" + enumClassName + "(const Enum enumValue,\n");
-    if (isAutoNumber == false) {
+    if ( ! isAutoNumber) {
         t += ("                           const int32_t integerCode,\n");
     }
     t += ("                           const AString& name,\n");
@@ -465,7 +487,7 @@ CommandClassCreateEnum::createImplementationFile(const AString& outputFileName,
 //            }
         }
         t += ("    enumData.push_back(" + enumClassName + "(" + name + ", \n");
-        if (isAutoNumber == false) {
+        if ( ! isAutoNumber) {
             t += ("                                    " + AString::number(indx) + ", \n");
         }
         t += ("                                    \"" + name + "\", \n");
@@ -486,7 +508,7 @@ CommandClassCreateEnum::createImplementationFile(const AString& outputFileName,
     t += ("const " + enumClassName + "*\n");
     t += ("" + enumClassName + "::findData(const Enum enumValue)\n");
     t += ("{\n");
-    t += ("    if (initializedFlag == false) initialize();\n");
+    t += ("    if ( ! initializedFlag) initialize();\n");
     t += ("\n");
     t += ("    size_t num = enumData.size();\n");
     t += ("    for (size_t i = 0; i < num; i++) {\n");
@@ -510,7 +532,7 @@ CommandClassCreateEnum::createImplementationFile(const AString& outputFileName,
     t += (" */\n");
     t += ("AString \n");
     t += ("" + enumClassName + "::toName(Enum enumValue) {\n");
-    t += ("    if (initializedFlag == false) initialize();\n");
+    t += ("    if ( ! initializedFlag) initialize();\n");
     t += ("    \n");
     t += ("    const " + enumClassName + "* enumInstance = findData(enumValue);\n");
     t += ("    return enumInstance->name;\n");
@@ -531,7 +553,7 @@ CommandClassCreateEnum::createImplementationFile(const AString& outputFileName,
     t += ("" + enumClassName + "::Enum \n");
     t += ("" + enumClassName + "::fromName(const AString& name, bool* isValidOut)\n");
     t += ("{\n");
-    t += ("    if (initializedFlag == false) initialize();\n");
+    t += ("    if ( ! initializedFlag) initialize();\n");
     t += ("    \n");
     t += ("    bool validFlag = false;\n");
     t += ("    Enum enumValue = " + enumClassName + "::enumData[0].enumValue;\n");
@@ -550,7 +572,7 @@ CommandClassCreateEnum::createImplementationFile(const AString& outputFileName,
     t += ("    if (isValidOut != 0) {\n");
     t += ("        *isValidOut = validFlag;\n");
     t += ("    }\n");
-    t += ("    else if (validFlag == false) {\n");
+    t += ("    else if ( ! validFlag) {\n");
     t += ("        CaretAssertMessage(0, AString(\"Name \" + name + \" failed to match enumerated value for type " + enumClassName + "\"));\n");
     t += ("    }\n");
     t += ("    return enumValue;\n");
@@ -567,7 +589,7 @@ CommandClassCreateEnum::createImplementationFile(const AString& outputFileName,
     t += (" */\n");
     t += ("AString \n");
     t += ("" + enumClassName + "::toGuiName(Enum enumValue) {\n");
-    t += ("    if (initializedFlag == false) initialize();\n");
+    t += ("    if ( ! initializedFlag) initialize();\n");
     t += ("    \n");
     t += ("    const " + enumClassName + "* enumInstance = findData(enumValue);\n");
     t += ("    return enumInstance->guiName;\n");
@@ -588,7 +610,7 @@ CommandClassCreateEnum::createImplementationFile(const AString& outputFileName,
     t += ("" + enumClassName + "::Enum \n");
     t += ("" + enumClassName + "::fromGuiName(const AString& guiName, bool* isValidOut)\n");
     t += ("{\n");
-    t += ("    if (initializedFlag == false) initialize();\n");
+    t += ("    if ( ! initializedFlag) initialize();\n");
     t += ("    \n");
     t += ("    bool validFlag = false;\n");
     t += ("    Enum enumValue = " + enumClassName + "::enumData[0].enumValue;\n");
@@ -607,7 +629,7 @@ CommandClassCreateEnum::createImplementationFile(const AString& outputFileName,
     t += ("    if (isValidOut != 0) {\n");
     t += ("        *isValidOut = validFlag;\n");
     t += ("    }\n");
-    t += ("    else if (validFlag == false) {\n");
+    t += ("    else if ( ! validFlag) {\n");
     t += ("        CaretAssertMessage(0, AString(\"guiName \" + guiName + \" failed to match enumerated value for type " + enumClassName + "\"));\n");
     t += ("    }\n");
     t += ("    return enumValue;\n");
@@ -624,7 +646,7 @@ CommandClassCreateEnum::createImplementationFile(const AString& outputFileName,
     t += ("int32_t\n");
     t += ("" + enumClassName + "::toIntegerCode(Enum enumValue)\n");
     t += ("{\n");
-    t += ("    if (initializedFlag == false) initialize();\n");
+    t += ("    if ( ! initializedFlag) initialize();\n");
     t += ("    const " + enumClassName + "* enumInstance = findData(enumValue);\n");
     t += ("    return enumInstance->integerCode;\n");
     t += ("}\n");
@@ -645,7 +667,7 @@ CommandClassCreateEnum::createImplementationFile(const AString& outputFileName,
     t += ("" + enumClassName + "::Enum\n");
     t += ("" + enumClassName + "::fromIntegerCode(const int32_t integerCode, bool* isValidOut)\n");
     t += ("{\n");
-    t += ("    if (initializedFlag == false) initialize();\n");
+    t += ("    if ( ! initializedFlag) initialize();\n");
     t += ("    \n");
     t += ("    bool validFlag = false;\n");
     t += ("    Enum enumValue = " + enumClassName + "::enumData[0].enumValue;\n");
@@ -664,7 +686,7 @@ CommandClassCreateEnum::createImplementationFile(const AString& outputFileName,
     t += ("    if (isValidOut != 0) {\n");
     t += ("        *isValidOut = validFlag;\n");
     t += ("    }\n");
-    t += ("    else if (validFlag == false) {\n");
+    t += ("    else if ( ! validFlag) {\n");
     t += ("        CaretAssertMessage(0, AString(\"Integer code \" + AString::number(integerCode) + \" failed to match enumerated value for type " + enumClassName + "\"));\n");
     t += ("    }\n");
     t += ("    return enumValue;\n");
@@ -682,7 +704,7 @@ CommandClassCreateEnum::createImplementationFile(const AString& outputFileName,
     t += ("void\n");
     t += ("" + enumClassName + "::getAllEnums(std::vector<" + enumClassName + "::Enum>& allEnums)\n");
     t += ("{\n");
-    t += ("    if (initializedFlag == false) initialize();\n");
+    t += ("    if ( ! initializedFlag) initialize();\n");
     t += ("    \n");
     t += ("    allEnums.clear();\n");
     t += ("    \n");
@@ -706,7 +728,7 @@ CommandClassCreateEnum::createImplementationFile(const AString& outputFileName,
     t += ("void\n");
     t += ("" + enumClassName + "::getAllNames(std::vector<AString>& allNames, const bool isSorted)\n");
     t += ("{\n");
-    t += ("    if (initializedFlag == false) initialize();\n");
+    t += ("    if ( ! initializedFlag) initialize();\n");
     t += ("    \n");
     t += ("    allNames.clear();\n");
     t += ("    \n");
@@ -733,7 +755,7 @@ CommandClassCreateEnum::createImplementationFile(const AString& outputFileName,
     t += ("void\n");
     t += ("" + enumClassName + "::getAllGuiNames(std::vector<AString>& allGuiNames, const bool isSorted)\n");
     t += ("{\n");
-    t += ("    if (initializedFlag == false) initialize();\n");
+    t += ("    if ( ! initializedFlag) initialize();\n");
     t += ("    \n");
     t += ("    allGuiNames.clear();\n");
     t += ("    \n");
