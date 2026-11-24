@@ -765,6 +765,10 @@ namespace caret {
         
         void setWholeBrainDentateHippocampusRightEnabled(const bool enabled);
 
+        bool isWholeBrainGenericEnabled() const;
+        
+        void setWholeBrainGenericEnabled(const bool enabled);
+        
         float getWholeBrainLeftRightSeparation() const;
         
         void setWholeBrainLeftRightSeparation(const float separation);

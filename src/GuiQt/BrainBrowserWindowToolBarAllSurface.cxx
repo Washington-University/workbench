@@ -207,6 +207,19 @@ m_parentToolBar(parentToolBar)
                      this, &BrainBrowserWindowToolBarAllSurface::wholeBrainHippocampusMenuAboutToShow);
 
     /*
+     * Generic
+     */
+    this->wholeBrainSurfaceGenericCheckBox =new QCheckBox("G");
+    WuQtUtilities::setToolTipAndStatusTip(this->wholeBrainSurfaceGenericCheckBox,
+                                          "Enable/Disable display of the generic surfaces");
+    QObject::connect(this->wholeBrainSurfaceGenericCheckBox, SIGNAL(stateChanged(int)),
+                     this, SLOT(wholeBrainSurfaceGenericCheckBoxStateChanged(int)));
+    this->wholeBrainSurfaceGenericCheckBox->setObjectName(objectNamePrefix
+                                                              + "EnableGeneric");
+    macroManager->addMacroSupportToObject(this->wholeBrainSurfaceGenericCheckBox,
+                                          "Enable all view generic surfaces");
+
+    /*
      * Left/Right separation
      */
     const int separationSpinngerWidth = 48;
@@ -271,6 +284,7 @@ m_parentToolBar(parentToolBar)
     gridLayout->addWidget(this->wholeBrainSurfaceSeparationCerebellumSpinBox, 3, 2);
     gridLayout->addWidget(this->wholeBrainSurfaceHippocampusCheckBox, 4, 0);
     gridLayout->addWidget(m_wholeBrainSurfaceHippocampusToolButton, 4, 1);
+    gridLayout->addWidget(wholeBrainSurfaceGenericCheckBox, 4, 2, 1, 3, Qt::AlignHCenter);
     gridLayout->addWidget(this->wholeBrainSurfaceMatchCheckBox, 5, 0, 1, 6);
     
     QVBoxLayout* layout = new QVBoxLayout(this);
@@ -286,6 +300,7 @@ m_parentToolBar(parentToolBar)
     addToWidgetGroup(wholeBrainCerebellumSurfaceToolButton);
     addToWidgetGroup(this->wholeBrainSurfaceHippocampusCheckBox);
     addToWidgetGroup(m_wholeBrainSurfaceHippocampusToolButton);
+    addToWidgetGroup(this->wholeBrainSurfaceGenericCheckBox);
     addToWidgetGroup(this->wholeBrainSurfaceSeparationLeftRightSpinBox);
     addToWidgetGroup(this->wholeBrainSurfaceSeparationCerebellumSpinBox);
     addToWidgetGroup(this->wholeBrainSurfaceMatchCheckBox);
@@ -339,6 +354,7 @@ BrainBrowserWindowToolBarAllSurface::updateContent(BrowserTabContent* browserTab
         this->wholeBrainSurfaceRightCheckBox->setChecked(browserTabContent->isWholeBrainRightEnabled());
         this->wholeBrainSurfaceCerebellumCheckBox->setChecked(browserTabContent->isWholeBrainCerebellumEnabled());
         this->wholeBrainSurfaceHippocampusCheckBox->setChecked(browserTabContent->isWholeBrainHippocampusEnabled());
+        this->wholeBrainSurfaceGenericCheckBox->setChecked(browserTabContent->isWholeBrainGenericEnabled());
         
         updateAllWholeBrainSurfaceMenus();
         
@@ -888,6 +904,23 @@ BrainBrowserWindowToolBarAllSurface::wholeBrainSurfaceCerebellumCheckBoxStateCha
     }
     
     btc->setWholeBrainCerebellumEnabled(this->wholeBrainSurfaceCerebellumCheckBox->isChecked());
+    this->updateGraphicsWindowAndYokedWindows();
+}
+
+/**
+ * Called when whole brain generic check box is toggled.
+ */
+void
+BrainBrowserWindowToolBarAllSurface::wholeBrainSurfaceGenericCheckBoxStateChanged(int /*state*/)
+{
+    BrowserTabContent* btc = this->getTabContentFromSelectedTab();
+    
+    ModelWholeBrain* wholeBrainModel = btc->getDisplayedWholeBrainModel();
+    if (wholeBrainModel == NULL) {
+        return;
+    }
+    
+    btc->setWholeBrainGenericEnabled(this->wholeBrainSurfaceGenericCheckBox->isChecked());
     this->updateGraphicsWindowAndYokedWindows();
 }
 

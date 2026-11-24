@@ -50,6 +50,7 @@ WholeBrainSurfaceSettings::WholeBrainSurfaceSettings()
     m_dentateHippocampusRightEnabled = true;
     m_leftEnabled          = true;
     m_rightEnabled         = true;
+    m_genericEnabled       = true;
     m_leftRightSeparation  = 0.0;
     m_cerebellumSeparation = 0.0;
 
@@ -62,6 +63,7 @@ WholeBrainSurfaceSettings::WholeBrainSurfaceSettings()
     m_sceneAssistant->add("m_hippocampusRightEnabled", &m_hippocampusRightEnabled);
     m_sceneAssistant->add("m_dentateHippocampusLeftEnabled", &m_dentateHippocampusLeftEnabled);
     m_sceneAssistant->add("m_dentateHippocampusRightEnabled", &m_dentateHippocampusRightEnabled);
+    m_sceneAssistant->add("m_genericEnabled", &m_genericEnabled);
     m_sceneAssistant->add("m_leftRightSeparation", &m_leftRightSeparation);
     m_sceneAssistant->add("m_cerebellumSeparation", &m_cerebellumSeparation);
 }
@@ -118,6 +120,7 @@ WholeBrainSurfaceSettings::copyHelperWholeBrainSurfaceSettings(const WholeBrainS
     m_dentateHippocampusRightEnabled = obj.m_dentateHippocampusRightEnabled;
     m_leftEnabled          = obj.m_leftEnabled;
     m_rightEnabled         = obj.m_rightEnabled;
+    m_genericEnabled       = obj.m_genericEnabled;
     m_leftRightSeparation  = obj.m_leftRightSeparation;
     m_cerebellumSeparation = obj.m_cerebellumSeparation;
 
@@ -290,6 +293,26 @@ void
 WholeBrainSurfaceSettings::setDentateHippocampusRightEnabled(const bool enabled)
 {
     m_dentateHippocampusRightEnabled = enabled;
+}
+
+/**
+ * @return Enabled status for generic surfaces.
+ */
+bool
+WholeBrainSurfaceSettings::isGenericEnabled() const
+{
+    return m_genericEnabled;
+}
+
+/**
+ * Set the enabled status for the generic surfaces.
+ * @param enabled
+ *    New enabled status.
+ */
+void
+WholeBrainSurfaceSettings::setGenericEnabled(const bool enabled)
+{
+    m_genericEnabled = enabled;
 }
 
 /**

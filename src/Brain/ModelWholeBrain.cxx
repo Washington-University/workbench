@@ -73,6 +73,14 @@ ModelWholeBrain::ModelWholeBrain(Brain* brain)
     overlaySurfaceStructures.push_back(StructureEnum::HIPPOCAMPUS_DENTATE_LEFT);
     overlaySurfaceStructures.push_back(StructureEnum::HIPPOCAMPUS_DENTATE_RIGHT);
 
+    std::vector<StructureEnum::Enum> allStructures;
+    StructureEnum::getAllEnums(allStructures);
+    for (const StructureEnum::Enum s : allStructures) {
+        if (StructureEnum::isGeneric(s)) {
+            overlaySurfaceStructures.push_back(s);
+        }
+    }
+    
     m_overlaySetArray = new OverlaySetArray(overlaySurfaceStructures,
                                             Overlay::INCLUDE_VOLUME_FILES_YES,
                                             "All View");

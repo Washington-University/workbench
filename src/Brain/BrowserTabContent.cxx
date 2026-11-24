@@ -8977,6 +8977,27 @@ BrowserTabContent::setWholeBrainDentateHippocampusRightEnabled(const bool enable
 }
 
 /**
+ * @return Enabled status for generic surfaces.
+ */
+bool
+BrowserTabContent::isWholeBrainGenericEnabled() const
+{
+    return m_wholeBrainSurfaceSettings->isGenericEnabled();
+}
+
+/**
+ * Set the enabled status for the generic surfaces.
+ * @param enabled
+ *    New enabled status.
+ */
+void
+BrowserTabContent::setWholeBrainGenericEnabled(const bool enabled)
+{
+    m_wholeBrainSurfaceSettings->setGenericEnabled(enabled);
+    updateBrainModelYokedBrowserTabs();
+}
+
+/**
  * @return The separation between the left and right surfaces.
  */
 float

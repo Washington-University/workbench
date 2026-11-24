@@ -63,6 +63,7 @@ namespace caret {
         void wholeBrainSurfaceLeftCheckBoxStateChanged(int state);
         void wholeBrainSurfaceRightCheckBoxStateChanged(int state);
         void wholeBrainSurfaceCerebellumCheckBoxStateChanged(int state);
+        void wholeBrainSurfaceGenericCheckBoxStateChanged(int state);
         void wholeBrainSurfaceHippocampusCheckBoxStateChanged(int state);
         void wholeBrainSurfaceHippocampusLeftCheckBoxClicked(bool checked);
         void wholeBrainSurfaceHippocampusRightCheckBoxClicked(bool checked);
@@ -91,6 +92,7 @@ namespace caret {
         QCheckBox*      wholeBrainSurfaceLeftCheckBox;
         QCheckBox*      wholeBrainSurfaceRightCheckBox;
         QCheckBox*      wholeBrainSurfaceCerebellumCheckBox;
+        QCheckBox*      wholeBrainSurfaceGenericCheckBox;
         QCheckBox*      wholeBrainSurfaceHippocampusCheckBox;
         QCheckBox*      wholeBrainSurfaceHippocampusLeftCheckBox;
         QCheckBox*      wholeBrainSurfaceHippocampusRightCheckBox;

@@ -80,6 +80,10 @@ namespace caret {
         
         void setCerebellumSeparation(const float separation);
         
+        bool isGenericEnabled() const;
+        
+        void setGenericEnabled(const bool enabled);
+        
 
         // ADD_NEW_METHODS_HERE
 
@@ -115,6 +119,8 @@ namespace caret {
         float m_leftRightSeparation;
         
         float m_cerebellumSeparation;
+        
+        bool m_genericEnabled = true;
         
         // ADD_NEW_MEMBERS_HERE
 
