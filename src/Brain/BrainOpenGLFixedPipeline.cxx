@@ -2116,45 +2116,45 @@ BrainOpenGLFixedPipeline::setViewportAndOrthographicProjectionForSurfaceFile(con
 {
     OrthoFitMode orthoFitMode = OrthoFitMode::SET_FROM_HEIGHT;
     CaretAssert(surfaceFile);
-    switch (surfaceFile->getStructure()) {
-        case StructureEnum::CORTEX_LEFT:
-        case StructureEnum::CORTEX_RIGHT:
-        case StructureEnum::CEREBELLUM:
-        case StructureEnum::ACCUMBENS_LEFT:
-        case StructureEnum::ACCUMBENS_RIGHT:
-        case StructureEnum::ALL:
-        case StructureEnum::ALL_GREY_MATTER:
-        case StructureEnum::ALL_WHITE_MATTER:
-        case StructureEnum::AMYGDALA_LEFT:
-        case StructureEnum::AMYGDALA_RIGHT:
-        case StructureEnum::BRAIN_STEM:
-        case StructureEnum::CAUDATE_LEFT:
-        case StructureEnum::CAUDATE_RIGHT:
-        case StructureEnum::CEREBELLAR_WHITE_MATTER_LEFT:
-        case StructureEnum::CEREBELLAR_WHITE_MATTER_RIGHT:
-        case StructureEnum::CEREBELLUM_LEFT:
-        case StructureEnum::CEREBELLUM_RIGHT:
-        case StructureEnum::CEREBRAL_WHITE_MATTER_LEFT:
-        case StructureEnum::CEREBRAL_WHITE_MATTER_RIGHT:
-        case StructureEnum::CORTEX:
-        case StructureEnum::DIENCEPHALON_VENTRAL_LEFT:
-        case StructureEnum::DIENCEPHALON_VENTRAL_RIGHT:
-        case StructureEnum::HIPPOCAMPUS_LEFT:
-        case StructureEnum::HIPPOCAMPUS_RIGHT:
-        case StructureEnum::HIPPOCAMPUS_DENTATE_LEFT:
-        case StructureEnum::HIPPOCAMPUS_DENTATE_RIGHT:
-        case StructureEnum::PALLIDUM_LEFT:
-        case StructureEnum::PALLIDUM_RIGHT:
-        case StructureEnum::INVALID:
-        case StructureEnum::OTHER:
-        case StructureEnum::OTHER_GREY_MATTER:
-        case StructureEnum::OTHER_WHITE_MATTER:
-        case StructureEnum::PUTAMEN_LEFT:
-        case StructureEnum::PUTAMEN_RIGHT:
-        case StructureEnum::THALAMUS_LEFT:
-        case StructureEnum::THALAMUS_RIGHT:
-            break;
-    }
+//    switch (surfaceFile->getStructure()) {
+//        case StructureEnum::CORTEX_LEFT:
+//        case StructureEnum::CORTEX_RIGHT:
+//        case StructureEnum::CEREBELLUM:
+//        case StructureEnum::ACCUMBENS_LEFT:
+//        case StructureEnum::ACCUMBENS_RIGHT:
+//        case StructureEnum::ALL:
+//        case StructureEnum::ALL_GREY_MATTER:
+//        case StructureEnum::ALL_WHITE_MATTER:
+//        case StructureEnum::AMYGDALA_LEFT:
+//        case StructureEnum::AMYGDALA_RIGHT:
+//        case StructureEnum::BRAIN_STEM:
+//        case StructureEnum::CAUDATE_LEFT:
+//        case StructureEnum::CAUDATE_RIGHT:
+//        case StructureEnum::CEREBELLAR_WHITE_MATTER_LEFT:
+//        case StructureEnum::CEREBELLAR_WHITE_MATTER_RIGHT:
+//        case StructureEnum::CEREBELLUM_LEFT:
+//        case StructureEnum::CEREBELLUM_RIGHT:
+//        case StructureEnum::CEREBRAL_WHITE_MATTER_LEFT:
+//        case StructureEnum::CEREBRAL_WHITE_MATTER_RIGHT:
+//        case StructureEnum::CORTEX:
+//        case StructureEnum::DIENCEPHALON_VENTRAL_LEFT:
+//        case StructureEnum::DIENCEPHALON_VENTRAL_RIGHT:
+//        case StructureEnum::HIPPOCAMPUS_LEFT:
+//        case StructureEnum::HIPPOCAMPUS_RIGHT:
+//        case StructureEnum::HIPPOCAMPUS_DENTATE_LEFT:
+//        case StructureEnum::HIPPOCAMPUS_DENTATE_RIGHT:
+//        case StructureEnum::PALLIDUM_LEFT:
+//        case StructureEnum::PALLIDUM_RIGHT:
+//        case StructureEnum::INVALID:
+//        case StructureEnum::OTHER:
+//        case StructureEnum::OTHER_GREY_MATTER:
+//        case StructureEnum::OTHER_WHITE_MATTER:
+//        case StructureEnum::PUTAMEN_LEFT:
+//        case StructureEnum::PUTAMEN_RIGHT:
+//        case StructureEnum::THALAMUS_LEFT:
+//        case StructureEnum::THALAMUS_RIGHT:
+//            break;
+//    }
     
     glViewport(viewport[0],
                viewport[1],
@@ -8647,9 +8647,14 @@ BrainOpenGLFixedPipeline::drawWholeBrainModel(const BrainOpenGLViewportContent* 
                               && browserTabContent->isWholeBrainHippocampusRightEnabled());
                     break;
                 default:
-                    CaretLogWarning("PROGRAMMER ISSUE: Surface type "
-                                    + StructureEnum::toName(structure)
-                                    + " has not been implemented for ALL view drawing.");
+                    if (StructureEnum::isGeneric(structure)) {
+                        drawIt = browserTabContent->isWholeBrainGenericEnabled();
+                    }
+                    else {
+                        CaretLogWarning("PROGRAMMER ISSUE: Surface type "
+                                        + StructureEnum::toName(structure)
+                                        + " has not been implemented for ALL view drawing.");
+                    }
                     break;
             }
             
@@ -8704,7 +8709,9 @@ BrainOpenGLFixedPipeline::drawWholeBrainModel(const BrainOpenGLViewportContent* 
                 case StructureEnum::HIPPOCAMPUS_RIGHT:
                     break;
                 default:
-                    CaretLogWarning("programmer-issure: Surface type not left/right/cerebellum");
+                    if (  ! StructureEnum::isGeneric(surface->getStructure())) {
+                        CaretLogWarning("programmer-issure: Surface type not left/right/cerebellum");
+                    }
                     break;
             }
         }
