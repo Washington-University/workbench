@@ -90,12 +90,7 @@ OperationParameters* AlgorithmCiftiCreateDenseScalar::getParameters()
         "See -volume-label-import and -volume-help for format details of label volume files.  " +
         "The -metric structure argument and labels in the structure-label-volume must use names from the below list " +
         "(labels with other names are ignored, -metric arguments with other strings are an error):\n";
-    vector<StructureEnum::Enum> myStructureEnums;
-    StructureEnum::getAllEnums(myStructureEnums);
-    for (int i = 0; i < (int)myStructureEnums.size(); ++i)
-    {
-        myText += "\n" + StructureEnum::toName(myStructureEnums[i]);
-    }
+    myText += StructureEnum::getEnumNamesForCommandLineHelp();
     ret->setHelpText(myText);
     return ret;
 }
