@@ -2460,9 +2460,9 @@ SceneDialog::createSceneFileWidget()
     const AString moveToolTip("<html><body>Display a file selection dialog for moving the scene file to a new name.<p>"
                              + baseToolTip
                              + "</body></html>");
-    const AString reorganizeToolTip("<html><body>Display a reorganizing a scene file and its data files.  "
+    const AString reorganizeToolTip("<html><body>Display a dialog for reorganizing a scene file and its data files.  "
                                     "Reorganzing copies the scene file and all of its data files to a new location.  "
-                                    "The scene file is in the top level directory and all of the data files are placed "
+                                    "The scene file is placed in the top level directory and the data files are placed "
                                     "into a subdirectory."
                                     "</body></html>");
 
