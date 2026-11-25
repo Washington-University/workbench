@@ -5860,4 +5860,34 @@ StructureEnum::getContralateralStructure(const Enum enumValue)
     return contralateralStructure;
 }
 
+/**
+ * @return Names of all enums for command line help.
+ * However GENERIC_3..GENERIC_499 are replaced with "..."
+ * to keep help info from being too long.
+ */
+AString
+StructureEnum::getEnumNamesForCommandLineHelp()
+{
+    AString enumNamesList;
+    
+    const int32_t intCodeGeneric3(toIntegerCode(GENERIC_3));
+    const int32_t intCodeGeneric499(toIntegerCode(GENERIC_499));
+    
+    std::vector<Enum> allEnums;
+    StructureEnum::getAllEnums(allEnums);
+    for (const Enum e : allEnums)
+    {
+        const int32_t intCode(toIntegerCode(e));
+        if ((intCode >= intCodeGeneric3)
+            && (intCode <= intCodeGeneric499)) {
+            if (intCode == intCodeGeneric3) {
+                enumNamesList += "\n... (3 to 499)";
+            }
+            continue;
+        }
+        enumNamesList += "\n" + toName(e);
+    }
+
+    return enumNamesList;
+}
 

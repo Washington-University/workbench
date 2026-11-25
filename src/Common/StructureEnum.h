@@ -1150,6 +1150,8 @@ public:
     
     static Enum getContralateralStructure(const Enum enumValue);
     
+    static AString getEnumNamesForCommandLineHelp();
+    
 private:
     StructureEnum(const Enum enumValue, 
                  const AString& name,
