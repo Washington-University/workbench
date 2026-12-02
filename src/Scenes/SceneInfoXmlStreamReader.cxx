@@ -25,6 +25,7 @@
 
 #include <QXmlStreamAttributes>
 #include <QXmlStreamReader>
+#include <QTimeZone>
 
 #include "CaretAssert.h"
 #include "CaretLogger.h"
@@ -111,7 +112,7 @@ SceneInfoXmlStreamReader::readSceneInfo(QXmlStreamReader& xmlReader,
                         dateTime = QDateTime::fromString(dateTimeText,
                                                          SceneInfo::getDataTimeFormatForFileReadingSaving());
                         if (dateTime.isValid()) {
-                            dateTime.setTimeSpec(Qt::UTC);
+                            dateTime.setTimeZone(QTimeZone::utc());
                         }
                         else {
                             CaretLogWarning("Invalid date/time created string: "
@@ -127,7 +128,7 @@ SceneInfoXmlStreamReader::readSceneInfo(QXmlStreamReader& xmlReader,
                         dateTime = QDateTime::fromString(dateTimeText,
                                                          SceneInfo::getDataTimeFormatForFileReadingSaving());
                         if (dateTime.isValid()) {
-                            dateTime.setTimeSpec(Qt::UTC);
+                            dateTime.setTimeZone(QTimeZone::utc());
                         }
                         else {
                             CaretLogWarning("Invalid date/time modified string: "

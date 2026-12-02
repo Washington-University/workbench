@@ -24,6 +24,7 @@
 #undef __SCENE_INFO_DECLARE__
 
 #include <QDateTime>
+#include <QLocale>
 #include <QSysInfo>
 
 #include "ApplicationInformation.h"

@@ -27,6 +27,7 @@
 #include <set>
 
 #include <QEvent>
+#include <QString>
 
 namespace caret {
 
