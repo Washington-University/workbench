@@ -63,7 +63,7 @@ double QwtSystemClock::elapsed() const
 #include <unistd.h>
 #endif
 
-#if defined(Q_OS_MAC)
+#if defined(Q_OS_MACOS)
 #include <stdint.h>
 #include <mach/mach_time.h>
 #define QWT_HIGH_RESOLUTION_CLOCK
@@ -92,7 +92,7 @@ public:
 
 private:
 
-#if defined(Q_OS_MAC)
+#if defined(Q_OS_MACOS)
     static double msecsTo( uint64_t, uint64_t );
 
     uint64_t d_timeStamp;
@@ -113,7 +113,7 @@ private:
 #endif
 };
 
-#if defined(Q_OS_MAC)
+#if defined(Q_OS_MACOS)
 QwtHighResolutionClock::QwtHighResolutionClock():
     d_timeStamp( 0 )
 {

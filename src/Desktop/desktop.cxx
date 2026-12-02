@@ -73,7 +73,7 @@
 #include "WuQMessageBox.h"
 #include "WuQtUtilities.h"
 
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
 #include "macos.h"
 #endif
 
@@ -133,7 +133,7 @@ main(int argc, char* argv[])
      */
     //SystemUtilities::setupSegmentationFaultHandler();
 
-#ifdef Q_OS_MAC 
+#ifdef Q_OS_MACOS
     /*
      * Removes items that Apple adds to menus
      *   Edit Menu - Start Dictation
