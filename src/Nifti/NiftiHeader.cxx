@@ -1161,6 +1161,14 @@ void NiftiHeader::prepareHeader(nifti_1_header& header) const
         header.srow_z[i] = m_header.srow_z[i];
     }
     for (int i = 0; i < 16; ++i) header.intent_name[i] = m_header.intent_name[i];
+    if (XYZT_TO_TIME(header.xyzt_units) == 0)
+    {
+        //disallow writing with broken time units - space units get reset regardless
+        //we are const, so have to reimplement...
+        int spaceUnit = XYZT_TO_SPACE(header.xyzt_units);
+        header.xyzt_units = SPACE_TIME_TO_XYZT(spaceUnit, NIFTI_UNITS_SEC);
+        header.pixdim[4] = 1.0f; //don't carry garbage over if we are resetting due to bad units
+    }
 }
 
 void NiftiHeader::prepareHeader(nifti_2_header& header) const
@@ -1173,4 +1181,12 @@ void NiftiHeader::prepareHeader(nifti_2_header& header) const
     header.bitpix = typeToNumBits(header.datatype);
     header.vox_offset = computeVoxOffset(2);
     for (int i = 0; i < 15; ++i) header.unused_str[i] = 0;//in case we read in a header where these bytes weren't zero
+    if (XYZT_TO_TIME(header.xyzt_units) == 0)
+    {
+        //disallow writing with broken time units - space units get reset regardless
+        //we are const, so have to reimplement...
+        int spaceUnit = XYZT_TO_SPACE(header.xyzt_units);
+        header.xyzt_units = SPACE_TIME_TO_XYZT(spaceUnit, NIFTI_UNITS_SEC);
+        header.pixdim[4] = 1.0f; //don't carry garbage over if we are resetting due to bad units
+    }
 }
