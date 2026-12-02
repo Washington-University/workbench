@@ -21,11 +21,12 @@
  */
 /*LICENSE_END*/
 
+#include <cstdint>
 #include <memory>
-#include <stdint.h>
+
+#include <QDateTime>
+
 #include "CaretObjectTracksModification.h"
-
-
 
 namespace caret {
     class GiftiMetaData;
@@ -34,6 +35,10 @@ namespace caret {
     class SceneInfo : public CaretObjectTracksModification {
         
     public:
+        static QString getDataTimeFormatForFileReadingSaving();
+        
+        static QString utcDateTimeToLocaleString(const QDateTime& dateTimeUTC);
+        
         SceneInfo();
         
         SceneInfo(const SceneInfo& rhs);
@@ -66,6 +71,20 @@ namespace caret {
         
         const GiftiMetaData* getMetaData() const;
         
+        QDateTime getDateTimeUtcCreated() const;
+        
+        AString getDateTimeCreatedAsText() const;
+        
+        void setDateTimeUtcCreatedFromSceneInfo(const SceneInfo* sceneInfo);
+        
+        void setDateTimeUtcCreatedToCurrentTime();
+        
+        QDateTime getDateTimeUtcModified() const;
+        
+        AString getDateTimeModifiedAsText() const;
+        
+        void setDateTimeUtcModifiedToCurrentTime();
+        
         void setImageFromText(const AString& text,
                                        const AString& encoding,
                                        const AString& imageFormat);
@@ -81,11 +100,17 @@ namespace caret {
         static const AString METADATA_WORKBENCH_WORKBENCH_VERSION_NAME;
 
     private:
+        void setDateTimeUtcCreated(const QDateTime& dateTimeUTC);
+        
+        void setDateTimeUtcModified(const QDateTime& dateTimeUTC);
+
         /*
          * setName() is private as users  should call Scene::setName()
          * but the XML readers are allowed to call setName()
          */
         void setName(const AString& sceneName);
+        
+        static QString getTimeSpecAsText(const Qt::TimeSpec timeSpec);
         
         SceneInfo& operator=(const SceneInfo&);
         
@@ -99,6 +124,12 @@ namespace caret {
         
         /** balsa scene ID */
         AString m_balsaSceneID;
+        
+        /** data/time in coordinated universal time (UTC) scene was created */
+        QDateTime m_dateTimeUtcCreated;
+        
+        /** date/time in coordinated universal time (UTC) scene was modified */
+        QDateTime m_dateTimeUtcModified;
         
         /** thumbnail image bytes */
         QByteArray m_imageBytes;

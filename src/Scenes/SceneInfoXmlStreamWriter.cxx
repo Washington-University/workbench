@@ -97,6 +97,17 @@ SceneInfoXmlStreamWriter::writeXML(QXmlStreamWriter* xmlWriter,
     m_xmlWriter->writeTextElement(ELEMENT_BALSA_SCENE_ID,
                                   sceneInfo->getBalsaSceneID());
     
+    const QString emptyDateTimeText("");
+    m_xmlWriter->writeTextElement(ELEMENT_DATE_TIME_CREATED,
+                                  (sceneInfo->getDateTimeUtcCreated().isValid()
+                                   ? sceneInfo->getDateTimeUtcCreated().toString(SceneInfo::getDataTimeFormatForFileReadingSaving())
+                                   : emptyDateTimeText));
+    
+    m_xmlWriter->writeTextElement(ELEMENT_DATE_TIME_MODIFIED,
+                                  (sceneInfo->getDateTimeUtcModified().isValid()
+                                   ? sceneInfo->getDateTimeUtcModified().toString(SceneInfo::getDataTimeFormatForFileReadingSaving())
+                                   : emptyDateTimeText));
+    
     m_xmlWriter->writeTextElement(ELEMENT_DESCRIPTION,
                                   sceneInfo->getDescription());
     

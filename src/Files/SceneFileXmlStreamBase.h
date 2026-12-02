@@ -48,6 +48,8 @@ namespace caret {
 
         static const QString ELEMENT_SCENE_FILE_INFO_DIRECTORY;
         
+        static const QString ELEMENT_SCENE_DIALOG_SORTING_MODE;;
+
         static const QString ELEMENT_SCENE_FILE_BALSA_STUDY_ID;
 
         static const QString ELEMENT_SCENE_FILE_BALSA_STUDY_TITLE;
@@ -76,6 +78,8 @@ namespace caret {
     
      const QString SceneFileXmlStreamBase::ELEMENT_SCENE_FILE_INFO_DIRECTORY = "SceneInfoDirectory";
     
+     const QString SceneFileXmlStreamBase::ELEMENT_SCENE_DIALOG_SORTING_MODE = "SceneDialogSortingMode";
+
      const QString SceneFileXmlStreamBase::ELEMENT_SCENE_FILE_BALSA_STUDY_ID = "BalsaStudyID";
     
      const QString SceneFileXmlStreamBase::ELEMENT_SCENE_FILE_BALSA_STUDY_TITLE = "BalsaStudyTitle";

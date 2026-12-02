@@ -26,6 +26,7 @@
 
 #include "EventListenerInterface.h"
 #include "GuiManager.h"
+#include "SceneSortingModeEnum.h"
 #include "WuQDialogNonModal.h"
 
 class QCheckBox;
@@ -40,6 +41,7 @@ class QVBoxLayout;
 
 namespace caret {
 
+    class EnumComboBoxTemplate;
     class Scene;
     class SceneClassInfoWidget;
     class SceneFile;
@@ -121,6 +123,8 @@ namespace caret {
         
         void showSceneOptionsButtonClicked();
         
+        void sortingComboBoxItemActivated();
+        
         void validateContentOfCreateSceneDialog(WuQDataEntryDialog*);
         
         void sceneHighlighted(const int32_t sceneIndex);
@@ -159,6 +163,10 @@ namespace caret {
         
         void highlightScene(const Scene* scene);
         
+        SceneSortingModeEnum::Enum getSortingMode() const;
+        
+        bool isSortingModeDefaultFileOrderSelected() const;
+        
         QWidget* createScenesWidget();
         
         QWidget* createSceneFileWidget();
@@ -176,7 +184,7 @@ namespace caret {
 
         bool displayNewSceneWarning();
         
-        void enableSceneMoveUpAndDownButtons();
+        void enableSceneInsertMoveUpAndDownButtons();
         
         void updateSceneFileModifiedStatusLabel();
         
@@ -252,6 +260,8 @@ namespace caret {
         QPushButton* m_showSceneImagePreviewPushButton;
         
         QPushButton* m_showSceneOptionsPushButton;
+        
+        EnumComboBoxTemplate* m_sceneSortingComboBox = NULL;
         
         QScrollArea* m_sceneSelectionScrollArea;
         

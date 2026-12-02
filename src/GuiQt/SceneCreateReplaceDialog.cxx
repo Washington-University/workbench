@@ -27,6 +27,7 @@
 
 #include <QAction>
 #include <QCheckBox>
+#include <QDateTime>
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QLabel>
@@ -191,8 +192,6 @@ SceneCreateReplaceDialog::SceneCreateReplaceDialog(const AString& dialogTitle,
     infoGridLayout->addWidget(sceneIDLabel,
                               rowCounter, labelColumn,
                               labelAlignment);
-//    infoGridLayout->addWidget(m_balsaSceneIDLineEdit,
-//                              rowCounter, widgetColumn);
     infoGridLayout->addLayout(idLayout,
                               rowCounter, widgetColumn);
     rowCounter++;
@@ -709,7 +708,6 @@ SceneCreateReplaceDialog::createSceneOptionsWidget()
     optionsWidget->setFrameStyle(QFrame::Box
                          | QFrame::Plain);
     optionsWidget->setLineWidth(1);
-//    QWidget* optionsWidget = new QWidget();
     optionsWidget->setLayout(optionsLayout);
     return optionsWidget;
 }
@@ -775,6 +773,7 @@ SceneCreateReplaceDialog::okButtonClicked()
             m_sceneToInsertOrReplace->setName(newSceneName);
             m_sceneToInsertOrReplace->setDescription(m_descriptionTextEdit->toPlainText());
             m_sceneToInsertOrReplace->setBalsaSceneID(m_balsaSceneIDLineEdit->text().trimmed());
+            m_sceneToInsertOrReplace->getSceneInfo()->setDateTimeUtcModifiedToCurrentTime();
             WuQDialogModal::okButtonClicked();
             return;
         }
@@ -859,14 +858,14 @@ SceneCreateReplaceDialog::okButtonClicked()
     
     switch (m_mode) {
         case MODE_ADD_NEW_SCENE:
-            m_sceneFile->addScene(newScene);
+            m_sceneFile->addNewScene(newScene);
             break;
         case MODE_EDIT_SCENE_INFO:
             CaretAssert(0);
             break;
         case MODE_INSERT_NEW_SCENE:
-            m_sceneFile->insertScene(newScene,
-                                     m_sceneToInsertOrReplace);
+            m_sceneFile->insertNewScene(newScene,
+                                        m_sceneToInsertOrReplace);
             break;
         case MODE_REPLACE_SCENE:
             m_sceneFile->replaceScene(newScene,

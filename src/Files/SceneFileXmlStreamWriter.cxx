@@ -209,6 +209,8 @@ SceneFileXmlStreamWriter::writeSceneInfoDirectory(QXmlStreamWriter& xmlWriter,
                                sceneFile->getBalsaExtractToDirectoryName());
     xmlWriter.writeTextElement(ELEMENT_SCENE_FILE_BALSA_BASE_PATH_TYPE,
                                SceneFileBasePathTypeEnum::toName(sceneFile->getBasePathType()));
+    xmlWriter.writeTextElement(ELEMENT_SCENE_DIALOG_SORTING_MODE,
+                               SceneSortingModeEnum::toName(sceneFile->getSceneDialogSortingMode()));
     
     const int32_t numberOfScenes = sceneFile->getNumberOfScenes();
     for (int32_t sceneIndex = 0; sceneIndex < numberOfScenes; sceneIndex++) {

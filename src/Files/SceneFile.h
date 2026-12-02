@@ -25,10 +25,12 @@
 #include <memory>
 #include <set>
 
+#include "AStringNaturalComparison.h"
 #include "CaretDataFile.h"
 #include "FunctionResult.h"
 #include "SceneDataFileInfo.h"
 #include "SceneFileBasePathTypeEnum.h"
+#include "SceneSortingModeEnum.h"
 
 namespace caret {
 
@@ -93,13 +95,17 @@ namespace caret {
 
         void addScene(Scene* scene);
         
+        void addNewScene(Scene* scene);
+        
         int32_t getIndexOfScene(const Scene* scene) const;
         
-        void insertScene(Scene* newScene,
-                         const Scene* insertAboveThisScene);
+        void insertNewScene(Scene* newScene,
+                            const Scene* insertAboveThisScene);
         
         void replaceScene(Scene* newScene,
                           Scene* sceneThatIsReplacedAndDeleted);
+        
+        std::vector<Scene*> getAllScenesSorted() const;
         
         int32_t getNumberOfScenes() const;
         
@@ -110,6 +116,8 @@ namespace caret {
         Scene* getSceneWithNameOrNumber(const AString& sceneNameOrNumber);
         
         Scene* getSceneWithSceneID(const AString& sceneID);
+        
+        bool isSceneValid(const Scene* scene) const;
         
         void moveScene(Scene* scene,
                        const int32_t indexDelta);
@@ -184,6 +192,10 @@ namespace caret {
 
         int32_t getSceneFileVersionForWriting() const;
         
+        SceneSortingModeEnum::Enum getSceneDialogSortingMode() const;
+        
+        void setSceneDialogSortingMode(const SceneSortingModeEnum::Enum sortingMode);
+        
         static int32_t getSceneFileVersionBeforeMacros();
         
         static int32_t getMaxiumSupportedSceneFileVersion();
@@ -200,6 +212,26 @@ namespace caret {
         static const AString XML_ATTRIBUTE_VERSION;
         
     private:
+        /**
+         * Class that is used for comparing scenes for sorting
+         */
+        class SceneSortingComparator {
+        public:
+            SceneSortingComparator(const SceneSortingModeEnum::Enum sortingMode);
+            
+            bool operator()(const Scene* a,
+                            const Scene* b) const;
+            
+            /**
+             * Compare dates that may be invalid
+             */
+            static bool compareDatesOldest(const QDateTime& a,
+                                           const QDateTime& b);
+            
+        private:
+            SceneSortingModeEnum::Enum m_sortingMode = SceneSortingModeEnum::DEFAULT_FILE_ORDER;
+        };
+        
 
         /** the scenes*/
         std::vector<Scene*> m_scenes;
@@ -221,6 +253,9 @@ namespace caret {
         
         /** The "extract to" directory name */
         AString m_balsaExtractToDirectoryName;
+        
+        /** sorting mode used by scene dialog */
+        SceneSortingModeEnum::Enum m_sceneDialogSortingMode = SceneSortingModeEnum::DEFAULT_FILE_ORDER;
         
         // ADD_NEW_MEMBERS_HERE
 

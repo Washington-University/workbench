@@ -24,6 +24,7 @@
 #undef __SCENE_CLASS_INFO_WIDGET_DECLARE__
 
 #include <QLabel>
+#include <QLocale>
 #include <QMouseEvent>
 #include <QVBoxLayout>
 
@@ -60,6 +61,9 @@ SceneClassInfoWidget::SceneClassInfoWidget()
     m_nameLabel = new QLabel();
     m_nameLabel->setWordWrap(true);
     
+    m_dateTimeCreatedLabel = new QLabel();
+    m_dateTimeModifiedLabel = new QLabel();
+
     m_descriptionLabel = new QLabel();
     m_descriptionLabel->setWordWrap(true);
     
@@ -68,28 +72,48 @@ SceneClassInfoWidget::SceneClassInfoWidget()
     m_previewImageLabel = new QLabel();
     m_previewImageLabel->setContentsMargins(0, 0, 0, 0);
     
-    m_rightSideWidget = new QWidget();
-    QVBoxLayout* rightLayout = new QVBoxLayout(m_rightSideWidget);
+    m_numberLabel = new QLabel();
+    QFont numberFont(m_numberLabel->font());
+    if (numberFont.pointSizeF() > 0) {
+        numberFont.setPointSizeF(numberFont.pointSizeF() * 3.0);
+    } else if (numberFont.pixelSize() > 0) {
+        numberFont.setPixelSize(numberFont.pixelSize() * 3);
+    }
+    m_numberLabel->setFont(numberFont);
+    
+    QWidget* rightSideWidget = new QWidget();
+    QVBoxLayout* rightLayout = new QVBoxLayout(rightSideWidget);
     rightLayout->setContentsMargins(0, 0, 0, 0);
     rightLayout->setSpacing(3);
     rightLayout->addWidget(m_activeSceneLabel);
     rightLayout->addWidget(m_nameLabel,1);
     rightLayout->addWidget(m_sceneIdLabel);
+    rightLayout->addWidget(m_dateTimeCreatedLabel);
+    rightLayout->addWidget(m_dateTimeModifiedLabel);
     rightLayout->addWidget(m_descriptionLabel, 100);
     rightLayout->addStretch();
     
-    m_leftSideWidget = new QWidget();
-    QVBoxLayout* leftLayout = new QVBoxLayout(m_leftSideWidget);
+    QWidget* middleWidget = new QWidget();
+    QVBoxLayout* middleLayout = new QVBoxLayout(middleWidget);
+    middleLayout->setContentsMargins(0, 0, 0, 0);
+    middleLayout->setSpacing(0);
+    middleLayout->addWidget(m_previewImageLabel);
+    middleLayout->addStretch();
+
+    QWidget* leftSideWidget = new QWidget();
+    QVBoxLayout* leftLayout = new QVBoxLayout(leftSideWidget);
     leftLayout->setContentsMargins(0, 0, 0, 0);
     leftLayout->setSpacing(0);
-    leftLayout->addWidget(m_previewImageLabel);
+    leftLayout->addStretch();
+    leftLayout->addWidget(m_numberLabel);
     leftLayout->addStretch();
     
     QHBoxLayout* layout = new QHBoxLayout(this);
     layout->setContentsMargins(0, 3, 0, 0);
     layout->setSpacing(3);
-    layout->addWidget(m_leftSideWidget);
-    layout->addWidget(m_rightSideWidget, 100, Qt::AlignTop);
+    layout->addWidget(leftSideWidget);
+    layout->addWidget(middleWidget);
+    layout->addWidget(rightSideWidget, 100, Qt::AlignTop);
 }
 
 /**
@@ -142,6 +166,8 @@ SceneClassInfoWidget::updateContent(Scene* scene,
         && (m_sceneIndex >= 0)) {
         AString nameText;
         AString sceneIdText;
+        AString dateCreatedText;
+        AString dateModifiedText;
         AString descriptionText;
         AString abbreviatedDescriptionText;
         AString fullDescriptionText;
@@ -150,6 +176,8 @@ SceneClassInfoWidget::updateContent(Scene* scene,
                                                                          sceneIndex,
                                                                          nameText,
                                                                          sceneIdText,
+                                                                         dateCreatedText,
+                                                                         dateModifiedText,
                                                                          abbreviatedDescriptionText,
                                                                          fullDescriptionText,
                                                                          scenePreviewDialogFlag);
@@ -164,7 +192,11 @@ SceneClassInfoWidget::updateContent(Scene* scene,
         }
         m_nameLabel->setText(nameText);
         m_sceneIdLabel->setText(sceneIdText);
+        m_dateTimeCreatedLabel->setText(dateCreatedText);
+        m_dateTimeModifiedLabel->setText(dateModifiedText);
         m_descriptionLabel->setText(fullDescriptionText);
+        
+        m_numberLabel->setNum(sceneIndex + 1);
         
         QByteArray imageByteArray;
         AString imageBytesFormat;
@@ -250,6 +282,10 @@ SceneClassInfoWidget::limitToNumberOfLines(AString& textLines,
  *    Text for name.
  * @param sceneIdTextOut
  *    Text for scene ID.
+ * @param dateCreatedTextOut
+ *    Text for created date
+ * @param dateModifiedTextOut
+ *    Text for modified date
  * @param abbreviatedDescriptionTextOut
  *    Abbreviated text for description.
  * @param fullDescriptionTextOut
@@ -262,6 +298,8 @@ SceneClassInfoWidget::getFormattedTextForSceneNameAndDescription(const SceneInfo
                                                                  const int32_t sceneIndex,
                                                                  AString& nameTextOut,
                                                                  AString& sceneIdTextOut,
+                                                                 AString& dateCreatedTextOut,
+                                                                 AString& dateModifiedTextOut,
                                                                  AString& abbreviatedDescriptionTextOut,
                                                                  AString& fullDescriptionTextOut,
                                                                  const bool scenePreviewDialogFlag)
@@ -281,11 +319,18 @@ SceneClassInfoWidget::getFormattedTextForSceneNameAndDescription(const SceneInfo
         }
     }
     
+    const bool showNumberAfterNAMEFlag(false);
+    AString numberText;
+    if (showNumberAfterNAMEFlag) {
+        numberText = ("("
+                      + AString::number(sceneIndex + 1)
+                      + ")");
+    }
     nameTextOut = ("<html>"
                    + indexText
-                   + "<b>NAME</b> ("
-                   + AString::number(sceneIndex + 1)
-                   + "):  "
+                   + "<b>NAME</b> "
+                   + numberText
+                   + ":  "
                    + name
                    + "</html>");
     
@@ -293,6 +338,12 @@ SceneClassInfoWidget::getFormattedTextForSceneNameAndDescription(const SceneInfo
                       + sceneInfo->getBalsaSceneID()
                       + "</html>");
     
+    dateCreatedTextOut = ("<html><b>Created</b>: "
+                          + sceneInfo->getDateTimeCreatedAsText()
+                          + "</html>");
+    dateModifiedTextOut = ("<html><b>Modified</b>: "
+                           + sceneInfo->getDateTimeModifiedAsText()
+                          + "</html>");
     fullDescriptionTextOut = sceneInfo->getDescription();
     abbreviatedDescriptionTextOut = fullDescriptionTextOut;
     const int32_t maximumLinesInDescription(scenePreviewDialogFlag
@@ -407,3 +458,4 @@ SceneClassInfoWidget::isValid() const
     
     return false;
 }
+

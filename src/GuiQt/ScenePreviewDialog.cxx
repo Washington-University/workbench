@@ -94,6 +94,8 @@ ScenePreviewDialog::ScenePreviewDialog(const Scene* scene,
     
     AString nameText;
     AString sceneIdText;
+    AString dateCreatedText;
+    AString dateModifiedText;
     AString abbreviatedDescriptionText;
     AString fullDescriptionText;
     const bool scenePreviewDialogFlag(true);
@@ -101,11 +103,14 @@ ScenePreviewDialog::ScenePreviewDialog(const Scene* scene,
                                                                      -1,
                                                                      nameText,
                                                                      sceneIdText,
+                                                                     dateCreatedText,
+                                                                     dateModifiedText,
                                                                      abbreviatedDescriptionText,
                                                                      fullDescriptionText,
                                                                      scenePreviewDialogFlag);
     QLabel* nameLabel = new QLabel(nameText);
-    
+    QLabel* dateCreatedLabel(new QLabel(dateCreatedText));
+    QLabel* dateModifiedLabel(new QLabel(dateModifiedText));
     QLabel* sceneIdLabel = new QLabel(sceneIdText);
     
     QLabel* descriptionLabel = NULL;
@@ -119,6 +124,8 @@ ScenePreviewDialog::ScenePreviewDialog(const Scene* scene,
     layout->addWidget(imageLabel);
     layout->addWidget(nameLabel);
     layout->addWidget(sceneIdLabel);
+    layout->addWidget(dateCreatedLabel);
+    layout->addWidget(dateModifiedLabel);
     if (descriptionLabel != NULL) {
         layout->addWidget(descriptionLabel);
     }

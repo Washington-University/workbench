@@ -27,6 +27,7 @@
 
 #include <QGroupBox>
 
+class QDateTime;
 class QLabel;
 
 namespace caret {
@@ -64,6 +65,8 @@ namespace caret {
                                                                const int32_t sceneIndex,
                                                                AString& nameTextOut,
                                                                AString& sceneIdTextOut,
+                                                               AString& dateCreatedTextOut,
+                                                               AString& dateModifiedTextOut,
                                                                AString& abbreviatedDescriptionTextOut,
                                                                AString& fullDescriptionTextOut,
                                                                const bool scenePreviewDialogFlag);
@@ -88,9 +91,7 @@ namespace caret {
         static void limitToNumberOfLines(AString& textLines,
                                          const int32_t maximumNumberOfLines);
         
-        QWidget* m_leftSideWidget;
-        
-        QWidget* m_rightSideWidget;
+        QLabel* m_numberLabel;
         
         QLabel* m_previewImageLabel;
         
@@ -100,6 +101,10 @@ namespace caret {
         
         QLabel* m_sceneIdLabel;
         
+        QLabel* m_dateTimeCreatedLabel;
+        
+        QLabel* m_dateTimeModifiedLabel;
+
         QLabel* m_descriptionLabel;
         
         Scene* m_scene;

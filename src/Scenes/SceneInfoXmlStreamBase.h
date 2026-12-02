@@ -43,6 +43,8 @@ namespace caret {
         SceneInfoXmlStreamBase& operator=(const SceneInfoXmlStreamBase&) = delete;
         
         static const AString ELEMENT_BALSA_SCENE_ID;
+        static const AString ELEMENT_DATE_TIME_CREATED;
+        static const AString ELEMENT_DATE_TIME_MODIFIED;
         static const AString ELEMENT_DESCRIPTION;
         static const AString ELEMENT_IMAGE;
         static const AString ELEMENT_NAME;
@@ -65,6 +67,8 @@ namespace caret {
     
 #ifdef __SCENE_INFO_XML_STREAM_BASE_DECLARE__
     const AString SceneInfoXmlStreamBase::ELEMENT_BALSA_SCENE_ID = "BalsaSceneID";
+    const AString SceneInfoXmlStreamBase::ELEMENT_DATE_TIME_CREATED  = "DateTimeCreated";
+    const AString SceneInfoXmlStreamBase::ELEMENT_DATE_TIME_MODIFIED = "DateTimeModified";
     const AString SceneInfoXmlStreamBase::ELEMENT_DESCRIPTION    = "Description";
     const AString SceneInfoXmlStreamBase::ELEMENT_IMAGE          = "Image";
     const AString SceneInfoXmlStreamBase::ELEMENT_NAME           = "Name";

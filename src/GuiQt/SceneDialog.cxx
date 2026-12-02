@@ -60,6 +60,7 @@
 #include "CursorDisplayScoped.h"
 #include "CaretPreferences.h"
 #include "DataFileException.h"
+#include "EnumComboBoxTemplate.h"
 #include "ElapsedTimer.h"
 #include "EventBrowserTabGetAll.h"
 #include "EventDataFileAdd.h"
@@ -299,29 +300,30 @@ SceneDialog::getSelectedScene()
     
     SceneFile* sceneFile = getSelectedSceneFile();
     if (sceneFile != NULL) {
-        int32_t numValidScenes = sceneFile->getNumberOfScenes();
-        
-        bool selectedSceneChanged = false;
+        if ((m_selectedSceneClassInfoIndex >= 0)
+            && (m_selectedSceneClassInfoIndex < getNumberOfValidSceneInfoWidgets())) {
+            CaretAssertVectorIndex(m_sceneClassInfoWidgets, m_selectedSceneClassInfoIndex);
+            selectedScene = m_sceneClassInfoWidgets[m_selectedSceneClassInfoIndex]->getScene();
+            
+            if ( ! sceneFile->isSceneValid(selectedScene)) {
+                selectedScene = NULL;
+            }
+        }
+        const int32_t numValidScenes = getNumberOfValidSceneInfoWidgets();
         
         if (m_selectedSceneClassInfoIndex >= numValidScenes) {
             m_selectedSceneClassInfoIndex = numValidScenes - 1;
-            
-            selectedSceneChanged = true;
         }
         if (m_selectedSceneClassInfoIndex < 0) {
             if (numValidScenes > 0) {
                 m_selectedSceneClassInfoIndex = 0;
-                
-                selectedSceneChanged = true;
             }
         }
         
         if ((m_selectedSceneClassInfoIndex >= 0)
             && (m_selectedSceneClassInfoIndex < numValidScenes)) {
-            selectedScene = sceneFile->getSceneAtIndex(m_selectedSceneClassInfoIndex);
-        }
-        
-        if (selectedSceneChanged) {
+            CaretAssertVectorIndex(m_sceneClassInfoWidgets, m_selectedSceneClassInfoIndex);
+            selectedScene = m_sceneClassInfoWidgets[m_selectedSceneClassInfoIndex]->getScene();
             highlightSceneAtIndex(m_selectedSceneClassInfoIndex);
         }
     }
@@ -424,6 +426,10 @@ SceneDialog::loadScenesIntoDialog(Scene* selectedSceneIn)
         selectedScene = getSelectedScene();
     }
     
+    if (sceneFile != NULL) {
+        m_sceneSortingComboBox->setSelectedItem<SceneSortingModeEnum, SceneSortingModeEnum::Enum>(sceneFile->getSceneDialogSortingMode());
+    }
+    
     EventSceneActive activeSceneEvent(EventSceneActive::MODE_GET);
     EventManager::get()->sendEvent(activeSceneEvent.getPointer());
     const Scene* activeScene = activeSceneEvent.getScene();
@@ -443,9 +449,11 @@ SceneDialog::loadScenesIntoDialog(Scene* selectedSceneIn)
     int32_t defaultIndex = -1;
     
     if (sceneFile != NULL) {
-        const int32_t numScenes = sceneFile->getNumberOfScenes();
+        std::vector<Scene*> allScenes(sceneFile->getAllScenesSorted());
+        const int32_t numScenes(allScenes.size());
         for (int32_t i = 0; i < numScenes; i++) {
-            Scene* scene = sceneFile->getSceneAtIndex(i);
+            CaretAssertVectorIndex(allScenes, i);
+            Scene* scene = allScenes[i];
             
             QByteArray imageByteArray;
             AString imageBytesFormat;
@@ -511,7 +519,7 @@ SceneDialog::loadScenesIntoDialog(Scene* selectedSceneIn)
         haveScenes = (sceneFile->getNumberOfScenes() > 0);
     }
     
-    enableSceneMoveUpAndDownButtons();
+    enableSceneInsertMoveUpAndDownButtons();
     
     m_addNewScenePushButton->setEnabled(validFile);
     m_deleteScenePushButton->setEnabled(validScene);
@@ -520,7 +528,6 @@ SceneDialog::loadScenesIntoDialog(Scene* selectedSceneIn)
         m_replaceAllScenesPushButton->setEnabled(haveScenes);
     }
     m_testScenesPushButton->setEnabled(haveScenes);
-    m_insertNewScenePushButton->setEnabled(validScene);
     m_replaceScenePushButton->setEnabled(validScene);
     m_showScenePushButton->setEnabled(validScene);
     m_showSceneImagePreviewPushButton->setEnabled(validScene);
@@ -548,13 +555,34 @@ SceneDialog::getNumberOfValidSceneInfoWidgets() const
  * Enable the move up/down buttons
  */
 void
-SceneDialog::enableSceneMoveUpAndDownButtons()
+SceneDialog::enableSceneInsertMoveUpAndDownButtons()
 {
     const int32_t numberOfSceneInfoWidgets = getNumberOfValidSceneInfoWidgets();
     m_moveSceneUpPushButton->setEnabled(m_selectedSceneClassInfoIndex > 0);
     m_moveSceneDownPushButton->setEnabled((m_selectedSceneClassInfoIndex >= 0)
                                           && (m_selectedSceneClassInfoIndex < (numberOfSceneInfoWidgets - 1)));
+    bool validSceneSelectedFlag(false);
+    if ((m_selectedSceneClassInfoIndex >= 0)
+        && (m_selectedSceneClassInfoIndex < numberOfSceneInfoWidgets)) {
+        validSceneSelectedFlag = (m_sceneClassInfoWidgets[m_selectedSceneClassInfoIndex]->getScene() != NULL);
+    }
+    m_insertNewScenePushButton->setEnabled(validSceneSelectedFlag);
     
+    /*
+     * Some buttons are disabled when sorting is enabled
+     */
+    bool disableInsertMoveUpDownValidFlag(false);
+    if ( ! validSceneSelectedFlag) {
+        disableInsertMoveUpDownValidFlag = true;
+    }
+    if ( ! isSortingModeDefaultFileOrderSelected()) {
+        disableInsertMoveUpDownValidFlag = true;
+    }
+    if (disableInsertMoveUpDownValidFlag) {
+        m_moveSceneUpPushButton->setEnabled(false);
+        m_moveSceneDownPushButton->setEnabled(false);
+        m_insertNewScenePushButton->setEnabled(false);
+    }
 }
 
 /**
@@ -599,7 +627,7 @@ SceneDialog::highlightSceneAtIndex(const int32_t sceneIndex)
         m_selectedSceneClassInfoIndex = -1;
     }
     
-    enableSceneMoveUpAndDownButtons();
+    enableSceneInsertMoveUpAndDownButtons();
 }
 
 /**
@@ -1334,6 +1362,16 @@ SceneDialog::addNewSceneButtonClicked()
 void
 SceneDialog::insertSceneButtonClicked()
 {
+    if ( ! isSortingModeDefaultFileOrderSelected()) {
+        const AString msg("Sorting must be "
+                          + SceneSortingModeEnum::toGuiName(SceneSortingModeEnum::DEFAULT_FILE_ORDER)
+                          + " to allow insertion of scenes.");
+        CaretAssertMessage(0, msg);
+        WuQMessageBox::errorOk(m_insertNewScenePushButton,
+                               msg);
+        return;
+    }
+    
     if ( ! displayNewSceneWarning()) {
         return;
     }
@@ -2009,6 +2047,15 @@ SceneDialog::moveSceneUpButtonClicked()
 {
     SceneFile* sceneFile = getSelectedSceneFile();
     if (sceneFile != NULL) {
+        if ( ! isSortingModeDefaultFileOrderSelected()) {
+            const AString msg("Sorting must be "
+                              + SceneSortingModeEnum::toGuiName(SceneSortingModeEnum::DEFAULT_FILE_ORDER)
+                              + " to allow moving up of scenes.");
+            CaretAssertMessage(0, msg);
+            WuQMessageBox::errorOk(m_insertNewScenePushButton,
+                                   msg);
+            return;
+        }
         Scene* scene = getSelectedScene();
         if (scene != NULL) {
             sceneFile->moveScene(scene, -1);
@@ -2027,6 +2074,15 @@ SceneDialog::moveSceneDownButtonClicked()
 {
     SceneFile* sceneFile = getSelectedSceneFile();
     if (sceneFile != NULL) {
+        if ( ! isSortingModeDefaultFileOrderSelected()) {
+            const AString msg("Sorting must be "
+                              + SceneSortingModeEnum::toGuiName(SceneSortingModeEnum::DEFAULT_FILE_ORDER)
+                              + " to allow moving down of scenes.");
+            CaretAssertMessage(0, msg);
+            WuQMessageBox::errorOk(m_insertNewScenePushButton,
+                                   msg);
+            return;
+        }
         Scene* scene = getSelectedScene();
         if (scene != NULL) {
             sceneFile->moveScene(scene, 1);
@@ -2355,6 +2411,24 @@ SceneDialog::createScenesWidget()
     organizeGroupLayout->addWidget(m_deleteScenePushButton);
     
     /*
+     * Sorting combo box
+     */
+    m_sceneSortingComboBox = new EnumComboBoxTemplate(this);
+    m_sceneSortingComboBox->setup<SceneSortingModeEnum, SceneSortingModeEnum::Enum>();
+    QObject::connect(m_sceneSortingComboBox, &EnumComboBoxTemplate::itemActivated,
+                     this, &SceneDialog::sortingComboBoxItemActivated);
+
+    /*
+     * Group for sorting
+     */
+    QGroupBox* sortingGroupBox(new QGroupBox("Sorting"));
+    sortingGroupBox->setFlat(true);
+    sortingGroupBox->setSizePolicy(sortingGroupBox->sizePolicy().horizontalPolicy(), QSizePolicy::Fixed);
+    QVBoxLayout* sortingLayout = new QVBoxLayout(sortingGroupBox);
+    WuQtUtilities::setLayoutSpacingAndMargins(sortingLayout, 2, 2);
+    sortingLayout->addWidget(m_sceneSortingComboBox->getWidget());
+
+    /*
      * Layout for scene buttons
      */
     QVBoxLayout* sceneButtonLayout = new QVBoxLayout();
@@ -2363,6 +2437,8 @@ SceneDialog::createScenesWidget()
     sceneButtonLayout->addWidget(createGroupBox);
     sceneButtonLayout->addSpacing(20);
     sceneButtonLayout->addWidget(organizeGroupBox);
+    sceneButtonLayout->addSpacing(20);
+    sceneButtonLayout->addWidget(sortingGroupBox);
     sceneButtonLayout->addStretch();
     sceneButtonLayout->addWidget(testGroupBox);
 
@@ -3251,3 +3327,62 @@ SceneDialog::helpButtonClicked()
                                            "Scenes_Window");
     EventManager::get()->sendEvent(helpViewerEvent.getPointer());
 }
+
+
+/**
+ * Called when sorting combo box is activated
+ */
+void
+SceneDialog::sortingComboBoxItemActivated()
+{
+    SceneFile* sceneFile(getSelectedSceneFile());
+    if (sceneFile != NULL) {
+        const SceneSortingModeEnum::Enum sortingMode(m_sceneSortingComboBox->getSelectedItem<SceneSortingModeEnum, SceneSortingModeEnum::Enum>());
+        sceneFile->setSceneDialogSortingMode(sortingMode);
+        loadScenesIntoDialog(NULL);
+        updateSceneFileModifiedStatusLabel();
+        enableSceneInsertMoveUpAndDownButtons();
+    }
+}
+
+/**
+ * @return The current sorting mode
+ */
+SceneSortingModeEnum::Enum
+SceneDialog::getSortingMode() const
+{
+    SceneSortingModeEnum::Enum sortingMode(SceneSortingModeEnum::DEFAULT_FILE_ORDER);
+    if (m_sceneSortingComboBox != NULL) {
+        sortingMode = m_sceneSortingComboBox->getSelectedItem<SceneSortingModeEnum, SceneSortingModeEnum::Enum>();
+    }
+    return sortingMode;
+}
+
+/**
+ * @retrurn True if the scenes are in the default file order (unsorted)
+ */
+bool
+SceneDialog::isSortingModeDefaultFileOrderSelected() const
+{
+    bool defaultFileOrderFlag(false);
+    switch (getSortingMode()) {
+        case SceneSortingModeEnum::DEFAULT_FILE_ORDER:
+            defaultFileOrderFlag = true;
+            break;
+        case SceneSortingModeEnum::DATE_CREATED_NEWEST:
+            break;
+        case SceneSortingModeEnum::DATE_CREATED_OLDEST:
+            break;
+        case SceneSortingModeEnum::DATE_MODIFIED_NEWEST:
+            break;
+        case SceneSortingModeEnum::DATE_MODIFIED_OLDEST:
+            break;
+        case SceneSortingModeEnum::NAME_ASCENDING:
+            break;
+        case SceneSortingModeEnum::NAME_DESCENDING:
+            break;
+    }
+    return defaultFileOrderFlag;
+}
+
+

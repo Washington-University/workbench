@@ -44,12 +44,27 @@ using namespace caret;
  */
 
 /**
+ * @return Date/time format used for reading and writing date/times to file.
+ * While it would be preferable to use Qt:DateFormat::ISODate, the "string"
+ * methods in QDateTime that use the enumerated type were not added
+ * until Qt 6.
+ */
+QString
+SceneInfo::getDataTimeFormatForFileReadingSaving()
+{
+    /* Equivilent to Qt::ISODate */
+    return "yyyy-MM-ddTHH:mm:ss";
+}
+
+/**
  * Constructor.
  */
 SceneInfo::SceneInfo()
 : CaretObjectTracksModification()
 {
     m_metaData.reset(new GiftiMetaData());
+    m_dateTimeUtcCreated  = QDateTime(); /* invalid */
+    m_dateTimeUtcModified = QDateTime(); /* invalid */
 }
 
 SceneInfo::SceneInfo(const SceneInfo& rhs) : CaretObjectTracksModification()
@@ -60,6 +75,8 @@ SceneInfo::SceneInfo(const SceneInfo& rhs) : CaretObjectTracksModification()
     m_imageFormat = rhs.m_imageFormat;
     m_imageBytes = rhs.m_imageBytes;
     m_metaData.reset(new GiftiMetaData(*(rhs.m_metaData)));
+    m_dateTimeUtcCreated = rhs.m_dateTimeUtcCreated;
+    m_dateTimeUtcModified = rhs.m_dateTimeUtcModified;
 }
 
 /**
@@ -314,7 +331,197 @@ SceneInfo::setImageFromText(const AString& text,
     }
 }
 
+/**
+ * @return data/time in coordinated universal time (UTC) this scene was created (invalid if unknown)
+ */
+QDateTime
+SceneInfo::getDateTimeUtcCreated() const
+{
+    return m_dateTimeUtcCreated;
+}
 
+/**
+ * @return data/time scene was created as a string ("unknown" if invalid)
+ */
+AString
+SceneInfo::getDateTimeCreatedAsText() const
+{
+    return utcDateTimeToLocaleString(m_dateTimeUtcCreated);
+}
 
+/**
+ * Set data/time in coordinated universal time (UTC) scene was created (invalid if unknown)
+ * See SceneInfo::getDataTimeFormatForFileReadingSaving() for format
+ * @param dateTimeUTC
+ *    Qt date/time instance
+ */
+void
+SceneInfo::setDateTimeUtcCreated(const QDateTime& dateTimeUTC)
+{
+    if (dateTimeUTC.timeSpec() != Qt::UTC) {
+        const AString msg("The QDateTime is not Qt::UTC but is "
+                          + getTimeSpecAsText(dateTimeUTC.timeSpec()));
+        CaretLogWarning(msg);
+    }
+    m_dateTimeUtcCreated = dateTimeUTC;
+}
+
+/**
+ * Set data/time in coordinated universal time (UTC) from the given scene info
+ * @param sceneInfo
+ *    Scene info from which time is obtained
+ */
+void
+SceneInfo::setDateTimeUtcCreatedFromSceneInfo(const SceneInfo* sceneInfo)
+{
+    CaretAssert(sceneInfo);
+    if (sceneInfo->getDateTimeUtcCreated().isValid()) {
+        if (sceneInfo->getDateTimeUtcCreated().timeSpec() != Qt::UTC) {
+            const AString msg("The QDateTime is not Qt::UTC but is "
+                              + getTimeSpecAsText(sceneInfo->getDateTimeUtcCreated().timeSpec())
+                              + " for scene: "
+                              + m_sceneName);
+            CaretLogWarning(msg);
+        }
+    }
+    
+    m_dateTimeUtcCreated = sceneInfo->getDateTimeUtcCreated();
+}
+
+/**
+ * Set data/time in coordinated universal time (UTC) scene was created to the current time.
+ */
+void
+SceneInfo::setDateTimeUtcCreatedToCurrentTime()
+{
+    m_dateTimeUtcCreated = QDateTime::currentDateTimeUtc();
+}
+
+/**
+ * @return data/time in coordinated universal time (UTC) this scene was modified (invalid if unknown)
+ */
+QDateTime
+SceneInfo::getDateTimeUtcModified() const
+{
+    return m_dateTimeUtcModified;
+}
+
+/**
+ * @return data/time scene was created as a string ("unknown" if invalid)
+ */
+AString
+SceneInfo::getDateTimeModifiedAsText() const
+{
+    return utcDateTimeToLocaleString(m_dateTimeUtcModified);
+}
+
+/**
+ * Set data/time in coordinated universal time (UTC) scene was modified (invalid if unknown)
+ * See SceneInfo::getDataTimeFormatForFileReadingSaving()
+ * @param dateTime
+ *    Qt date/time instance
+ */
+void
+SceneInfo::setDateTimeUtcModified(const QDateTime& dateTimeUTC)
+{
+    if (dateTimeUTC.timeSpec() != Qt::UTC) {
+        const AString msg("The QDateTime is not Qt::UTC but is "
+                          + getTimeSpecAsText(dateTimeUTC.timeSpec()));
+        CaretLogWarning(msg);
+    }
+    
+    m_dateTimeUtcModified = dateTimeUTC;
+}
+
+/**
+ * Set data/time in coordinated universal time (UTC) scene was modified to the current time.
+ */
+void
+SceneInfo::setDateTimeUtcModifiedToCurrentTime()
+{
+    m_dateTimeUtcModified = QDateTime::currentDateTimeUtc();
+}
+
+/**
+ * @return The given time spec as a string
+ * @param timeSpec
+ *    The time spec
+ */
+QString
+SceneInfo::getTimeSpecAsText(const Qt::TimeSpec timeSpec)
+{
+    QString text("Unknown");
+    
+    switch (timeSpec) {
+        case Qt::LocalTime:
+            text = "Qt::LocalTime";
+            break;
+        case Qt::UTC:
+            text = "Qt::UTC";
+            break;
+        case Qt::OffsetFromUTC:
+            text = "Qt::OffsetFromUTC";
+            break;
+        case Qt::TimeZone:
+            text = "Qt::TimeZone";
+            break;
+    }
+    
+    return text;
+}
+
+/**
+ * @return UTC date/time converted to a locale formatted string ("Unknown" if data/time instance is invalid)
+ * @param dateTimeUTC
+ *    The date time in UTC
+ */
+QString
+SceneInfo::utcDateTimeToLocaleString(const QDateTime& dateTimeUTC)
+{
+    /*
+     * Scenes created before December 2026 did not have
+     * created/modified times and are invalid.
+     */
+    if ( ! dateTimeUTC.isValid()) {
+        return "Unknown";
+    }
+    
+    /*
+     * Need to convert UTC to local time
+     */
+    const QDateTime localTime(dateTimeUTC.toLocalTime());
+    
+    QString text;
+    
+    /*
+     * Uses system's default locale
+     *
+     * LongFormat: Tuesday, December 1, 2026 5:04:42 PM Central Standard Time
+     * ShortFormat: 12/1/26 5:04 PM
+     * Narrow Format: Qt recommends not using this format (same as ShortFormat in US)
+     */
+    QLocale locale;
+    
+    const bool longShortFlag(true);
+    if (longShortFlag) {
+        /*
+         * This format is "Tuesday, December 1, 2026 5:04 PM CST"
+         */
+        const QString dateString(locale.toString(localTime.date(),
+                                                 QLocale::LongFormat));
+        const QString timeString(locale.toString(localTime.time(),
+                                                 QLocale::ShortFormat));
+        text = (dateString
+                + " "
+                + timeString
+                + " "
+                + localTime.timeZoneAbbreviation());
+    }
+    else {
+        text = locale.toString(localTime,
+                               QLocale::ShortFormat);
+    }
+    return text;
+}
 
 

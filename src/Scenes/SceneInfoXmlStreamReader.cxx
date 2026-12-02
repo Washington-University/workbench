@@ -27,6 +27,7 @@
 #include <QXmlStreamReader>
 
 #include "CaretAssert.h"
+#include "CaretLogger.h"
 #include "GiftiMetaData.h"
 #include "GiftiXmlElements.h"
 #include "SceneInfo.h"
@@ -102,6 +103,38 @@ SceneInfoXmlStreamReader::readSceneInfo(QXmlStreamReader& xmlReader,
                 }
                 else if (xmlReader.name() == ELEMENT_DESCRIPTION) {
                     sceneInfo->setDescription(xmlReader.readElementText());
+                }
+                else if (xmlReader.name() == ELEMENT_DATE_TIME_CREATED) {
+                    QDateTime dateTime;  /* Default is invalid */
+                    const AString dateTimeText(xmlReader.readElementText());
+                    if ( ! dateTimeText.isEmpty()) {
+                        dateTime = QDateTime::fromString(dateTimeText,
+                                                         SceneInfo::getDataTimeFormatForFileReadingSaving());
+                        if (dateTime.isValid()) {
+                            dateTime.setTimeSpec(Qt::UTC);
+                        }
+                        else {
+                            CaretLogWarning("Invalid date/time created string: "
+                                            + dateTimeText);
+                        }
+                    }
+                    sceneInfo->setDateTimeUtcCreated(dateTime);
+                }
+                else if (xmlReader.name() == ELEMENT_DATE_TIME_MODIFIED) {
+                    QDateTime dateTime;  /* Default is invalid */
+                    const AString dateTimeText(xmlReader.readElementText());
+                    if ( ! dateTimeText.isEmpty()) {
+                        dateTime = QDateTime::fromString(dateTimeText,
+                                                         SceneInfo::getDataTimeFormatForFileReadingSaving());
+                        if (dateTime.isValid()) {
+                            dateTime.setTimeSpec(Qt::UTC);
+                        }
+                        else {
+                            CaretLogWarning("Invalid date/time modified string: "
+                                            + dateTimeText);
+                        }
+                    }
+                    sceneInfo->setDateTimeUtcModified(dateTime);
                 }
                 else if (xmlReader.name() == ELEMENT_IMAGE) {
                     const QXmlStreamAttributes atts = xmlReader.attributes();

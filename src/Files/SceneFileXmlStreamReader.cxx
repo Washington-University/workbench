@@ -318,10 +318,24 @@ SceneFileXmlStreamReader::readSceneInfoDirectory(QXmlStreamReader& xmlReader,
                     else {
                         sceneFile->setBasePathType(SceneFileBasePathTypeEnum::AUTOMATIC);
                         CaretLogWarning(m_filename
-                                        + "has invalid base path type: "
+                                        + " has invalid base path type: "
                                         + name);
                     }
-                    
+                }
+                else if (xmlReader.name() == ELEMENT_SCENE_DIALOG_SORTING_MODE) {
+                    const AString name(xmlReader.readElementText());
+                    bool valid(false);
+                    const SceneSortingModeEnum::Enum sortingMode(SceneSortingModeEnum::fromName(name,
+                                                                                                &valid));
+                    if (valid) {
+                        sceneFile->setSceneDialogSortingMode(sortingMode);
+                    }
+                    else {
+                        sceneFile->setSceneDialogSortingMode(SceneSortingModeEnum::DEFAULT_FILE_ORDER);
+                        CaretLogWarning(m_filename
+                                        + " has invalid sorting mode: "
+                                        + name);
+                    }
                 }
                 else if (xmlReader.name() == SceneInfoXmlStreamReader::ELEMENT_SCENE_INFO) {
                     const QXmlStreamAttributes attributes = xmlReader.attributes();

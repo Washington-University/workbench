@@ -72,6 +72,7 @@ ScenePathNameArray.h
 ScenePrimitive.h
 ScenePrimitiveArray.h
 SceneRestoreWarningCodesEnum.h
+SceneSortingModeEnum.h
 SceneString.h
 SceneStringArray.h
 SceneTypeEnum.h
@@ -119,6 +120,7 @@ ScenePathNameArray.cxx
 ScenePrimitive.cxx
 ScenePrimitiveArray.cxx
 SceneRestoreWarningCodesEnum.cxx
+SceneSortingModeEnum.cxx
 SceneString.cxx
 SceneStringArray.cxx
 SceneTypeEnum.cxx

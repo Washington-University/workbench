@@ -73,6 +73,7 @@ SceneFile::SceneFile()
     m_balsaExtractToDirectoryName = "";
     m_basePathType = SceneFileBasePathTypeEnum::AUTOMATIC;
     m_metadata = new GiftiMetaData();
+    m_sceneDialogSortingMode = SceneSortingModeEnum::DEFAULT_FILE_ORDER;
 }
 
 /**
@@ -105,6 +106,7 @@ SceneFile::clear()
     m_balsaCustomBaseDirectory = "";
     m_balsaExtractToDirectoryName = "";
     m_basePathType = SceneFileBasePathTypeEnum::AUTOMATIC;
+    m_sceneDialogSortingMode = SceneSortingModeEnum::DEFAULT_FILE_ORDER;
     
     for (std::vector<Scene*>::iterator iter = m_scenes.begin();
          iter != m_scenes.end();
@@ -140,6 +142,23 @@ SceneFile::addScene(Scene* scene)
 }
 
 /**
+ * Add the given new scene to the file.  The file then
+ * takes ownership of the scene.
+ *
+ * @param scene
+ *    Scene that is added.
+ */
+void
+SceneFile::addNewScene(Scene* scene)
+{
+    CaretAssert(scene);
+    scene->getSceneInfo()->setDateTimeUtcCreatedToCurrentTime();
+    scene->getSceneInfo()->setDateTimeUtcModifiedToCurrentTime();
+    addScene(scene);
+}
+
+
+/**
  * Insert a scene above the given scene.  The file then
  * takes ownership of the scene.
  *
@@ -149,8 +168,8 @@ SceneFile::addScene(Scene* scene)
  *     The new scene is inserted above (before) this scene.
  */
 void
-SceneFile::insertScene(Scene* newScene,
-                 const Scene* insertAboveThisScene)
+SceneFile::insertNewScene(Scene* newScene,
+                          const Scene* insertAboveThisScene)
 {
     CaretAssert(newScene);
     CaretAssert(insertAboveThisScene);
@@ -198,6 +217,8 @@ SceneFile::replaceScene(Scene* newScene,
     const int32_t numScenes = getNumberOfScenes();
     for (int32_t i = 0; i < numScenes; i++) {
         if (m_scenes[i] == sceneThatIsReplacedAndDeleted) {
+            newScene->getSceneInfo()->setDateTimeUtcCreatedFromSceneInfo(m_scenes[i]->getSceneInfo());
+            newScene->getSceneInfo()->setDateTimeUtcModifiedToCurrentTime();
             delete m_scenes[i];
             m_scenes[i] = newScene;
             setModified();
@@ -207,6 +228,83 @@ SceneFile::replaceScene(Scene* newScene,
     
     CaretAssertMessage(0, "Replacing scene failed due to scene not found.");
     CaretLogSevere("Replacing scene failed due to scene not found.");
+}
+
+/**
+ * @return All scenes sorted using the current sorting mode.
+ * If the sorting mode sorts using a date, only scenes with a
+ * valid date are sorted and scenes with an invalid date are
+ * placed at the end.
+ */
+std::vector<Scene*>
+SceneFile::getAllScenesSorted() const
+{
+    std::vector<Scene*> scenesForSorting;
+    std::vector<Scene*> scenesForNotSorting;
+    
+    switch (getSceneDialogSortingMode()) {
+        case SceneSortingModeEnum::DEFAULT_FILE_ORDER:
+        {
+            /*
+             * No sorting
+             */
+            std::vector<Scene*> scenesOut;
+            for (Scene* s : m_scenes) {
+                scenesOut.push_back(s);
+            }
+            return scenesOut;
+        }
+            break;
+        case SceneSortingModeEnum::DATE_CREATED_NEWEST:
+        case SceneSortingModeEnum::DATE_CREATED_OLDEST:
+            /*
+             * Separate scenes with valid/invalid created date/time
+             */
+            for (Scene* s : m_scenes) {
+                if (s->getSceneInfo()->getDateTimeUtcCreated().isValid()) {
+                    scenesForSorting.push_back(s);
+                }
+                else {
+                    scenesForNotSorting.push_back(s);
+                }
+            }
+            break;
+        case SceneSortingModeEnum::DATE_MODIFIED_NEWEST:
+        case SceneSortingModeEnum::DATE_MODIFIED_OLDEST:
+            /*
+             * Separate scenes with valid/invalid created date/time
+             */
+            for (Scene* s : m_scenes) {
+                if (s->getSceneInfo()->getDateTimeUtcModified().isValid()) {
+                    scenesForSorting.push_back(s);
+                }
+                else {
+                    scenesForNotSorting.push_back(s);
+                }
+            }
+            break;
+        case SceneSortingModeEnum::NAME_ASCENDING:
+        case SceneSortingModeEnum::NAME_DESCENDING:
+            for (Scene* s : m_scenes) {
+                scenesForSorting.push_back(s);
+            }
+            break;
+    }
+    
+    if ( ! scenesForSorting.empty()) {
+        SceneSortingComparator comparator(getSceneDialogSortingMode());
+        std::sort(scenesForSorting.begin(),
+                  scenesForSorting.end(),
+                  comparator);
+    }
+
+    std::vector<Scene*> scenesOut(scenesForSorting.begin(),
+                                  scenesForSorting.end());
+    scenesOut.insert(scenesOut.end(),
+                     scenesForNotSorting.begin(),
+                     scenesForNotSorting.end());
+
+    return scenesOut;
 }
 
 /**
@@ -320,6 +418,24 @@ SceneFile::getSceneWithSceneID(const AString& sceneID)
     }
     return NULL;
 }
+
+/**
+ * @return True if the given scene is valid, else false.
+ * @param scene
+ *    Scene tested for validity.
+ */
+bool
+SceneFile::isSceneValid(const Scene* scene) const
+{
+    for (const Scene* s : m_scenes) {
+        if (s == scene) {
+            return true;
+        }
+    }
+    
+    return false;
+}
+
 
 
 /**
@@ -879,7 +995,6 @@ SceneFile::addToDataFileContentInformation(DataFileContentInformation& dataFileI
                     }
                 }
 
-                //sceneNamesText += ":";
                 const SceneAttributes* myAttrs = scene->getAttributes();
                 const SceneClass* guiMgrClass = scene->getClassWithName("guiManager");
                 if (guiMgrClass == NULL)
@@ -1479,5 +1594,120 @@ SceneFile::getSceneFileVersionBeforeMacros()
     return s_sceneFileVersionBeforeMacros;
 }
 
+/**
+ * @return Sorting mode for scene dialog
+ */
+SceneSortingModeEnum::Enum
+SceneFile::getSceneDialogSortingMode() const
+{
+    return m_sceneDialogSortingMode;
+}
 
+/**
+ * Set the sorting mode for the scene dialog
+ * @param sortingMode
+ *    New sorting mode
+ */
+void
+SceneFile::setSceneDialogSortingMode(const SceneSortingModeEnum::Enum sortingMode)
+{
+    if (m_sceneDialogSortingMode != sortingMode) {
+        m_sceneDialogSortingMode = sortingMode;
+        setModified();
+    }
+}
+
+/*
+ * ============================================================================
+ */
+/**
+ * Scene comparator constructor
+ * @param sortingMode
+ *    Mode used to sort the scenes
+ */
+SceneFile::SceneSortingComparator::SceneSortingComparator(const SceneSortingModeEnum::Enum sortingMode)
+: m_sortingMode(sortingMode)
+{
+    
+}
+
+/*
+ * Operator () for comparison that compares scenes using
+ * the sorting mode passed to the constructor.
+ * @param a
+ *    First scene
+ * @param b
+ *    Second scene
+ * @return
+ *    True if 'a' is less than 'b'
+ */
+bool
+SceneFile::SceneSortingComparator::operator()(const Scene* a,
+                                              const Scene* b) const {
+    CaretAssert(a);
+    CaretAssert(b);
+    
+    bool result(true);
+    switch (m_sortingMode) {
+        case SceneSortingModeEnum::DEFAULT_FILE_ORDER:
+            /* Seems to work correctly, stay in file order*/
+            result = false;
+            break;
+        case SceneSortingModeEnum::DATE_CREATED_NEWEST:
+            result = ( ! compareDatesOldest(a->getSceneInfo()->getDateTimeUtcCreated(),
+                                            b->getSceneInfo()->getDateTimeUtcCreated()));
+            break;
+        case SceneSortingModeEnum::DATE_CREATED_OLDEST:
+            result = (compareDatesOldest(a->getSceneInfo()->getDateTimeUtcCreated(),
+                                         b->getSceneInfo()->getDateTimeUtcCreated()));
+            break;
+        case SceneSortingModeEnum::DATE_MODIFIED_NEWEST:
+            result = ( ! compareDatesOldest(a->getSceneInfo()->getDateTimeUtcModified(),
+                                            b->getSceneInfo()->getDateTimeUtcModified()));
+            break;
+        case SceneSortingModeEnum::DATE_MODIFIED_OLDEST:
+            result = (compareDatesOldest(a->getSceneInfo()->getDateTimeUtcModified(),
+                                         b->getSceneInfo()->getDateTimeUtcModified()));
+            break;
+        case SceneSortingModeEnum::NAME_ASCENDING:
+            result = (AStringNaturalComparison::compare(a->getName(),
+                                                        b->getName()) < 0);
+            break;
+        case SceneSortingModeEnum::NAME_DESCENDING:
+            result = (AStringNaturalComparison::compare(a->getName(),
+                                                        b->getName()) >= 0);
+            break;
+    }
+    
+    return result;
+}
+
+/**
+ * Compare dates.  Qt has changed how invalid and valid dates compared
+ * in Qt 5.14 so it is best to avoid calling this with invalid dates.
+ * @param a
+ *    First date
+ * @param b
+ *    Second date
+ * @return
+ *    True if 'a' is less than (older) 'b'
+ */
+bool
+SceneFile::SceneSortingComparator::compareDatesOldest(const QDateTime& a,
+                                                      const QDateTime& b)
+{
+    const bool bothValidFlag(a.isValid()
+                             && b.isValid());
+    if ( ! bothValidFlag) {
+        static bool warnedFlag(false);
+        if ( ! warnedFlag) {
+            warnedFlag = true;
+            CaretLogWarning("PROGRAM ERROR: this function should not be called with invalid "
+                            "QDateTime instances.  Results may be vary depending upon the "
+                            "Qt Version.");
+        }
+    }
+    
+    return (a < b);
+}
 
