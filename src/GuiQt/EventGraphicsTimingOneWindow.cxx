@@ -41,10 +41,14 @@ using namespace caret;
  *
  * @param windowIndex
  *     Index of window for timing
+ * @param mode
+ *     The mode
  */
-EventGraphicsTimingOneWindow::EventGraphicsTimingOneWindow(const int32_t windowIndex)
+EventGraphicsTimingOneWindow::EventGraphicsTimingOneWindow(const int32_t windowIndex,
+                                                           const Mode mode)
 : Event(EventTypeEnum::EVENT_GRAPHICS_TIMING_ONE_WINDOW),
-m_windowIndex(windowIndex)
+m_windowIndex(windowIndex),
+m_mode(mode)
 {
     
 }
@@ -63,5 +67,37 @@ int32_t
 EventGraphicsTimingOneWindow::getWindowIndex() const
 {
     return m_windowIndex;
+}
+
+/**
+ * @return The mode
+ */
+EventGraphicsTimingOneWindow::Mode
+EventGraphicsTimingOneWindow::getMode() const
+{
+    return m_mode;
+}
+
+/**
+ * @return The paint count (number of times painting was performed).
+ * System events may also cause painting.
+ */
+int64_t
+EventGraphicsTimingOneWindow::getPaintCount() const
+{
+    return m_paintCount;
+}
+
+/**
+ * Set the paint count (number of times painting was performed).
+ * System events may also cause painting.
+ *
+ * @param paintCount
+ *    Number of times painting was performed
+ */
+void
+EventGraphicsTimingOneWindow::setPaintCount(const int64_t paintCount)
+{
+    m_paintCount = paintCount;
 }
 

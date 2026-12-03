@@ -267,6 +267,8 @@ namespace caret {
         
         std::unique_ptr<GraphicsFramesPerSecond> m_graphicsFramesPerSecond;
         
+        int64_t m_graphicsTimingPaintCount = 0;
+        
         struct SelectedChartPointToolTipInfo {
             QPoint m_position;
             QString  m_text;

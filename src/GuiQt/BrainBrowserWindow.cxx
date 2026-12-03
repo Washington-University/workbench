@@ -2086,7 +2086,7 @@ BrainBrowserWindow::createActions()
                                 "Show the average time for updating the windows graphics",
                                 this,
                                 this,
-                                SLOT(processDevelopGraphicsTiming()));
+                                SLOT(processDevelopGraphicsTimingIterations()));
     
     m_developerGraphicsTimingDurationAction =
     WuQtUtilities::createAction(("Time Graphics Update for "
@@ -3298,29 +3298,69 @@ BrainBrowserWindow::processShowIdentifyBrainordinateDialog()
  * Time the graphics drawing.
  */
 void
-BrainBrowserWindow::processDevelopGraphicsTiming()
+BrainBrowserWindow::processDevelopGraphicsTimingIterations()
 {
     ElapsedTimer et;
     et.start();
     
+    EventManager::get()->sendEvent(EventGraphicsTimingOneWindow(m_browserWindowIndex,
+                                                                EventGraphicsTimingOneWindow::Mode::BEGIN).getPointer());
     for (int32_t i = 0; i < m_developerTimingIterations; i++) {
-        EventManager::get()->sendEvent(EventGraphicsTimingOneWindow(m_browserWindowIndex).getPointer());
+        EventManager::get()->sendEvent(EventGraphicsTimingOneWindow(m_browserWindowIndex,
+                                                                    EventGraphicsTimingOneWindow::Mode::PAINT).getPointer());
     }
+    EventGraphicsTimingOneWindow finishTimingEvent(m_browserWindowIndex,
+                                                   EventGraphicsTimingOneWindow::Mode::FINISH);
+    EventManager::get()->sendEvent(finishTimingEvent.getPointer());
+                                   
+//    const float timePerIter = et.getElapsedTimeSeconds() / m_developerTimingIterations;
     
-    const float time = et.getElapsedTimeSeconds() / m_developerTimingIterations;
-    const AString timeString = AString::number(time, 'f', 5);
+    AString infoString;
+    infoString.appendWithNewLine("Total time: "
+                                 + AString::number(et.getElapsedTimeSeconds(), 'f', 5)
+                                 + " seconds.<br>");
+    infoString.appendWithNewLine("<br>");
     
-    AString fpsString;
-    if (time > 0.0) {
-        const float fps(1.0 / time);
-        fpsString = ("\nFrame per second: "
-                     + AString::number(fps, 'f', 3));
-    }
-    const AString msg = ("Time to draw graphics (seconds): "
-                         + timeString
-                         + fpsString);
+    infoString.appendWithNewLine("Timing Iterations: "
+                                 + AString::number(m_developerTimingIterations)
+                                 + "<br>");
+
+                                                   
+
+    const float timePerIterRequestedPaintCount = ((m_developerTimingIterations > 0)
+                                        ? (et.getElapsedTimeSeconds() / m_developerTimingIterations)
+                                        : 0.0);
+    const float fps((timePerIterRequestedPaintCount > 0)
+                    ? (1.0 / timePerIterRequestedPaintCount)
+                    : 0.0);
+    infoString.appendWithNewLine("Frames per second: "
+                                 + AString::number(fps, 'f', 3)
+                                 + ".  Average: "
+                                 + AString::number(timePerIterRequestedPaintCount, 'f', 3)
+                                 + " seconds.<br>");
+    infoString.appendWithNewLine("<br>");
+
+    infoString.appendWithNewLine("Timing iterations including system calls: "
+                                 + AString::number(finishTimingEvent.getPaintCount())
+                                 + "<br>");
+
+    const float timePerIterAllPaintCount = ((finishTimingEvent.getPaintCount() > 0)
+                                            ? (et.getElapsedTimeSeconds() / finishTimingEvent.getPaintCount() )
+                                            : 0.0);
+    const float fpsSystem((timePerIterAllPaintCount > 0.0)
+                    ? (1.0 / timePerIterAllPaintCount)
+                    : 0.0);
+    infoString.appendWithNewLine("Frames per second (with system calls): "
+                                 + AString::number(fpsSystem, 'f', 3)
+                                 + ".  Average: "
+                                 + AString::number(timePerIterAllPaintCount, 'f', 3)
+                                 + " seconds.<br>");
     
-    WuQMessageBox::informationOk(this, msg);
+    WuQTextEditorDialog::runNonModal("Timing Results",
+                                     ("<html>" + infoString + "</html>"),
+                                     WuQTextEditorDialog::TextMode::HTML,
+                                     WuQTextEditorDialog::WrapMode::YES,
+                                     this);
 }
 
 /**
@@ -3332,28 +3372,67 @@ BrainBrowserWindow::processDevelopGraphicsTimingDuration()
     ElapsedTimer durationTimer;
     durationTimer.start();
     
+    EventManager::get()->sendEvent(EventGraphicsTimingOneWindow(m_browserWindowIndex,
+                                                                EventGraphicsTimingOneWindow::Mode::BEGIN).getPointer());
     int32_t iterations(0);
     while (durationTimer.getElapsedTimeSeconds() < m_developerTimingDuration) {
-        EventManager::get()->sendEvent(EventGraphicsTimingOneWindow(m_browserWindowIndex).getPointer());
+        EventManager::get()->sendEvent(EventGraphicsTimingOneWindow(m_browserWindowIndex,
+                                                                    EventGraphicsTimingOneWindow::Mode::PAINT).getPointer());
         iterations++;
     }
-    const float actualDuration(durationTimer.getElapsedTimeSeconds());
+    EventGraphicsTimingOneWindow finishTimingEvent(m_browserWindowIndex,
+                                                   EventGraphicsTimingOneWindow::Mode::FINISH);
+    EventManager::get()->sendEvent(finishTimingEvent.getPointer());
+
+    const float totalTime(durationTimer.getElapsedTimeSeconds());
     
-    if (iterations > 0) {
-        const float fps(iterations / actualDuration);
-        const float frameTime(actualDuration / iterations);
-        
-        const AString text("Frames Per Second: "
-                           + AString::number(fps, 'f', 6)
-                           + "\nAverage Time: "
-                           + AString::number(frameTime, 'f', 6)
-                           + "\nIterations: "
-                           + AString::number(iterations)
-                           + "\nDuration (s): "
-                           + AString::number(actualDuration, 'f', 3));
-        WuQMessageBox::informationOk(this,
-                                     text);
-    }
+    AString infoString;
+    infoString.appendWithNewLine("Total time: "
+                                 + AString::number(totalTime, 'f', 3)
+                                 + "<br>");
+    infoString.appendWithNewLine("<br>");
+    
+    
+    infoString.appendWithNewLine("Timing Iterations: "
+                                 + AString::number(iterations)
+                                 + "<br>");
+    
+    
+    
+    const float timePerIterRequestedPaintCount = ((iterations > 0)
+                                                  ? (totalTime / iterations)
+                                                  : 0.0);
+    const float fps((timePerIterRequestedPaintCount > 0)
+                    ? (1.0 / timePerIterRequestedPaintCount)
+                    : 0.0);
+    infoString.appendWithNewLine("Frames per second: "
+                                 + AString::number(fps, 'f', 3)
+                                 + ".  Average: "
+                                 + AString::number(timePerIterRequestedPaintCount, 'f', 3)
+                                 + " seconds.<br>");
+    infoString.appendWithNewLine("<br>");
+    
+    infoString.appendWithNewLine("Timing iterations including system calls: "
+                                 + AString::number(finishTimingEvent.getPaintCount())
+                                 + "<br>");
+    
+    const float timePerIterAllPaintCount = ((finishTimingEvent.getPaintCount() > 0)
+                                            ? (totalTime / finishTimingEvent.getPaintCount() )
+                                            : 0.0);
+    const float fpsSystem((timePerIterAllPaintCount > 0.0)
+                          ? (1.0 / timePerIterAllPaintCount)
+                          : 0.0);
+    infoString.appendWithNewLine("Frames per second (with system calls): "
+                                 + AString::number(fpsSystem, 'f', 3)
+                                 + ".  Average: "
+                                 + AString::number(timePerIterAllPaintCount, 'f', 3)
+                                 + " seconds.<br>");
+    
+    WuQTextEditorDialog::runNonModal("Timing Results",
+                                     ("<html>" + infoString + "</html>"),
+                                     WuQTextEditorDialog::TextMode::HTML,
+                                     WuQTextEditorDialog::WrapMode::YES,
+                                     this);
 }
 
 /**

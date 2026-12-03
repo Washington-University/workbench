@@ -98,6 +98,7 @@
 #include "SelectionItemVoxelEditing.h"
 #include "SessionManager.h"
 #include "Surface.h"
+#include "SystemUtilities.h"
 #include "TileTabsLayoutGridConfiguration.h"
 #include "TileTabsLayoutManualConfiguration.h"
 #include "UserInputModeAnnotations.h"
@@ -854,6 +855,12 @@ BrainOpenGLWidget::paintEvent(QPaintEvent* e)
 void
 BrainOpenGLWidget::paintGL()
 {
+    /*
+     * If this rolls over it does not matter as it is
+     * reset at the start of graphics timing.
+     */
+    ++m_graphicsTimingPaintCount;
+    
 #ifdef WORKBENCH_USE_QT5_QOPENGL_WIDGET
     if (m_contextShareGroupPointer == NULL) {
         m_contextShareGroupPointer = context()->shareGroup();
@@ -2615,7 +2622,17 @@ BrainOpenGLWidget::receiveEvent(Event* event)
         CaretAssert(timingEvent);
         
         if (timingEvent->getWindowIndex() == this->windowIndex) {
-            doRepaintGraphicsFlag = true;
+            switch (timingEvent->getMode()) {
+                case EventGraphicsTimingOneWindow::Mode::BEGIN:
+                    m_graphicsTimingPaintCount = 0;
+                    break;
+                case EventGraphicsTimingOneWindow::Mode::PAINT:
+                    doRepaintGraphicsFlag = true;
+                    break;
+                case EventGraphicsTimingOneWindow::Mode::FINISH:
+                    timingEvent->setPaintCount(m_graphicsTimingPaintCount);
+                    break;
+            }
             timingEvent->setEventProcessed();
         }
     }
@@ -3000,6 +3017,14 @@ BrainOpenGLWidget::repaintGraphics()
      * image.  This fixes the problem with dragging annotations.
      */
     (void)grabFramebuffer();
+    
+    /*
+     * This seems to force OpenGL to finish without having
+     * to call paintGL() an additional time not having
+     * to grab the image as grabFrameBuffer() does; so faster.
+     */
+    //QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+
 #endif
 }
 

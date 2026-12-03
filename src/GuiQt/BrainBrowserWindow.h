@@ -257,7 +257,7 @@ namespace caret {
         void processShowVolumePropertiesDialog();
         void processShowVolumeMontageSetupDialog();
 
-        void processDevelopGraphicsTiming();
+        void processDevelopGraphicsTimingIterations();
         void processDevelopGraphicsTimingDuration();
         void processDevelopOpenMPTesting();
         void processSegmentationBacktrace();

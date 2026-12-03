@@ -23,7 +23,7 @@
 
 
 
-#include <memory>
+#include <cstdint>
 
 #include "Event.h"
 
@@ -34,7 +34,14 @@ namespace caret {
     class EventGraphicsTimingOneWindow : public Event {
         
     public:
-        EventGraphicsTimingOneWindow(const int32_t windowIndex);
+        enum class Mode {
+            BEGIN,
+            PAINT,
+            FINISH
+        };
+        
+        EventGraphicsTimingOneWindow(const int32_t windowIndex,
+                                     const Mode mode);
         
         virtual ~EventGraphicsTimingOneWindow();
         
@@ -44,10 +51,20 @@ namespace caret {
         
         int32_t getWindowIndex() const;
 
+        Mode getMode() const;
+        
+        int64_t getPaintCount() const;
+        
+        void setPaintCount(const int64_t paintCount);
+        
         // ADD_NEW_METHODS_HERE
 
     private:
-        int32_t m_windowIndex;
+        const int32_t m_windowIndex;
+        
+        const Mode m_mode;
+        
+        int64_t m_paintCount = 0;
         
         // ADD_NEW_MEMBERS_HERE
 
