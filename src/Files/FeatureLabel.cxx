@@ -50,10 +50,13 @@ m_value(value)
 {
     setText(text);
     
-    setFlags(Qt::ItemIsSelectable
-             | Qt::ItemIsEnabled);
     setCheckable(true);
     setCheckState(Qt::Checked);
+
+    setFlags(flags()
+             | Qt::ItemIsSelectable
+             | Qt::ItemIsEnabled
+             | Qt::ItemIsUserCheckable);
 }
 
 /**
