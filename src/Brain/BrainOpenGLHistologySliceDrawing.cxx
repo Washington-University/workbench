@@ -33,6 +33,7 @@
 #include "BrainOpenGLFociDrawing.h"
 #include "BrainOpenGLIdentificationDrawing.h"
 #include "BrainOpenGLFeatureDrawing.h"
+#include "BrainOpenGLNeuroglancerAnnotationDrawing.h"
 #include "BrainOpenGLViewportContent.h"
 #include "BrainOpenGLVolumeMprThreeDrawing.h"
 #include "BrainOpenGLVolumeSurfaceOutlineDrawing.h"
@@ -674,6 +675,17 @@ BrainOpenGLHistologySliceDrawing::drawModelLayers(const GraphicsOrthographicProj
                                                                     sliceSpacing,
                                                                     m_browserTabContent->getScaling(),
                                                                     planeRangeY);
+    
+    /*
+     * Draw Neuroglancer Annotations
+     */
+    BrainOpenGLNeuroglancerAnnotationDrawing neuroAnnDrawing;
+    neuroAnnDrawing.drawOnHistology(m_fixedPipelineDrawing->m_brain,
+                                    m_fixedPipelineDrawing,
+                                    underlayHistologySlicesFile,
+                                    underlayHistologySlice,
+                                    underlayHistologySlice->getPlaneXyzPlane(),
+                                    sliceSpacing);
 
     /*
      * Draw Foci
