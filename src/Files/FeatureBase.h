@@ -38,6 +38,7 @@ namespace caret {
             FEATURE_GROUP,
             FEATURE_ITEM,
             FEATURE_LABEL,
+            FEATURE_LABEL_GROUP,
             FEATURE_PROPERTY
         };
         

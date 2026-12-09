@@ -109,29 +109,29 @@ NeuroglancerPropertyInfo::getUniqueID() const
 bool
 NeuroglancerPropertyInfo::isLabels() const
 {
-    return (m_labelModel != NULL);
+    return (m_labelGroup != NULL);
 }
 
 /**
  * @return Label model for this property.
  * This should not be called if the property is not a label.
  */
-FeatureLabelModel*
-NeuroglancerPropertyInfo::getLabelModel() const
+FeatureLabelGroup*
+NeuroglancerPropertyInfo::getLabelGroup() const
 {
-    CaretAssert(m_labelModel);
-    return m_labelModel.get();
+    CaretAssert(m_labelGroup);
+    return m_labelGroup;
 }
 
 /**
- * Set the label model
- * @param labelModel
- *   Label model for this property (may be NULL)
+ * Set the label group
+ * @param labelGroup
+ *   Label group for this property (may be NULL)
  */
 void
-NeuroglancerPropertyInfo::setLabelModel(FeatureLabelModel* labelModel)
+NeuroglancerPropertyInfo::setLabelGroup(FeatureLabelGroup* labelGroup)
 {
-    m_labelModel.reset(labelModel);
+    m_labelGroup = labelGroup;
 }
 
 /**
@@ -194,7 +194,7 @@ NeuroglancerPropertyInfo::addToDataFileContentInformation(DataFileContentInforma
 bool
 NeuroglancerPropertyInfo::isLabelAtIndexEnabled(const int32_t labelIndex) const
 {
-    return (m_labelModel->getLabelWithValue(labelIndex)->checkState() == Qt::Checked);
+    return (m_labelGroup->getLabelWithValue(labelIndex)->checkState() == Qt::Checked);
 }
 
 /**
@@ -222,11 +222,11 @@ NeuroglancerPropertyInfo::saveToScene(const SceneAttributes* sceneAttributes,
                                     "NeuroglancerPropertyInfo",
                                     1);
 
-        CaretAssert(m_labelModel);
-        SceneClass* labelModelSceneClass(m_labelModel->saveToScene(sceneAttributes,
-                                                                   "m_labelModel"));
-        if (labelModelSceneClass != NULL) {
-            sceneClass->addClass(labelModelSceneClass);
+        CaretAssert(m_labelGroup);
+        SceneClass* labelGroupSceneClass(m_labelGroup->saveToScene(sceneAttributes,
+                                                                   "m_labelGroup"));
+        if (labelGroupSceneClass != NULL) {
+            sceneClass->addClass(labelGroupSceneClass);
         }
     }
 
@@ -249,9 +249,9 @@ void
 NeuroglancerPropertyInfo::restoreFromScene(const SceneAttributes* sceneAttributes,
                                            const SceneClass* sceneClass)
 {
-    const SceneClass* labelModelSceneClass(sceneClass->getClass("m_labelModel"));
-    if (labelModelSceneClass != NULL) {
-        m_labelModel->restoreFromScene(sceneAttributes,
-                                       labelModelSceneClass);
+    const SceneClass* labelGroupSceneClass(sceneClass->getClass("m_labelGroup"));
+    if (labelGroupSceneClass != NULL) {
+        m_labelGroup->restoreFromScene(sceneAttributes,
+                                       labelGroupSceneClass);
     }
 }

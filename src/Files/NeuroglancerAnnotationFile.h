@@ -28,11 +28,11 @@
 #include "CaretDataFile.h"
 #include "Matrix4x4.h"
 
-
 namespace caret {
 
     class ComboBoxItemInterface;
-    class FeatureLabelModel;
+    class FeatureLabelGroup;
+    class FeatureLabelGroupTree;
     class NeuroglancerAnnotation;
     class NeuroglancerPropertyInfo;
     class SceneClassAssistant;
@@ -72,7 +72,9 @@ namespace caret {
         
         void addPropertyInfo(NeuroglancerPropertyInfo* propertyInfo);
         
-        std::vector<FeatureLabelModel*> getLabelModels() const;
+        std::vector<FeatureLabelGroup*> getLabelGroups() const;
+        
+        FeatureLabelGroupTree* getFeatureLabelGroupTree() const;
         
         NeuroglancerPropertyInfo* getSelectedColorProperty();
         
@@ -147,6 +149,10 @@ namespace caret {
         std::unique_ptr<SceneClassAssistant> m_sceneAssistant;
         
         std::vector<std::unique_ptr<NeuroglancerPropertyInfo>> m_propertyInfos;
+        
+        mutable std::unique_ptr<FeatureLabelGroupTree> m_labelTreeModel;
+        
+        mutable bool m_labelTreeModelSortedFlag = false;
         
         std::vector<std::unique_ptr<NeuroglancerAnnotation>> m_annotations;
         

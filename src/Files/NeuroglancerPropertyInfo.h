@@ -27,7 +27,7 @@
 
 #include "CaretObject.h"
 #include "ComboBoxItemInterface.h"
-#include "FeatureLabelModel.h"
+#include "FeatureLabelGroup.h"
 #include "NeuroglancerPropertyDataTypeEnum.h"
 #include "SceneableInterface.h"
 
@@ -58,7 +58,7 @@ namespace caret {
         
         bool isLabels() const;
         
-        FeatureLabelModel* getLabelModel() const;
+        FeatureLabelGroup* getLabelGroup() const;
 
         int32_t getPropertyIndex() const;
         
@@ -79,7 +79,7 @@ namespace caret {
         virtual AString toString() const;
         
     private:
-        void setLabelModel(FeatureLabelModel* labelModel);
+        void setLabelGroup(FeatureLabelGroup* labelGroup);
         
         NeuroglancerPropertyDataTypeEnum::Enum m_dataType;
         
@@ -89,7 +89,8 @@ namespace caret {
         
         int32_t m_propertyIndex = -1;
         
-        std::unique_ptr<FeatureLabelModel> m_labelModel;
+        /* Do not delete this, it is managed by NeuroglancerAnnotationFile's label tree model */
+        FeatureLabelGroup* m_labelGroup = NULL;
         
         // ADD_NEW_MEMBERS_HERE
 

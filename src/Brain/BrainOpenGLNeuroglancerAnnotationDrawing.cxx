@@ -435,7 +435,6 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations(const DrawType draw
     /*
      * Process each neuroglancer annotation file
      */
-    int32_t numDrawn(0);
     for (int32_t iFile = 0; iFile < numberOfNeuroAnnFiles; iFile++) {
         CaretAssertVectorIndex(allNeuroAnnFiles, iFile);
         const NeuroglancerAnnotationFile* neuroAnnFile(allNeuroAnnFiles[iFile]);
@@ -506,7 +505,6 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations(const DrawType draw
                     << " XYZ=" << xyz.toString() << std::endl;
                 }
             }
-            const Vector3D trueXYZ(xyz);
             
             bool drawFlag = false;
             switch (drawType) {
@@ -583,8 +581,6 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations(const DrawType draw
             }
             
             if (drawFlag) {
-                ++numDrawn;
-                
                 if (selectFlag) {
                     fixedPipelineDrawing->colorIdentification->addItem(rgba,
                                                                        SelectionItemDataTypeEnum::NEUROGLANCER_ANNOTATION,
@@ -697,8 +693,6 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations(const DrawType draw
             }
         }
     }
-    
-    //std::cout << "Time to draw " << numDrawn << " neuroglancer annotations: " << timer.getElapsedTimeSeconds() << " seconds" << std::endl;
     
     fixedPipelineDrawing->checkForOpenGLError(NULL, "At end BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations())");
 }

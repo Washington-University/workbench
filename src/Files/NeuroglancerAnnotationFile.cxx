@@ -32,7 +32,8 @@
 #include "DataFileContentInformation.h"
 #include "DataFileException.h"
 #include "FeatureLabel.h"
-#include "FeatureLabelModel.h"
+#include "FeatureLabelGroup.h"
+#include "FeatureLabelGroupTree.h"
 #include "GiftiMetaData.h"
 #include "NeuroglancerAnnotation.h"
 #include "NeuroglancerAnnotationFileImporter.h"
@@ -56,6 +57,8 @@ NeuroglancerAnnotationFile::NeuroglancerAnnotationFile()
 {
     m_fileMetaData.reset(new GiftiMetaData());
     initializeIjkToXyzTransformationMatrix();
+    
+    m_labelTreeModel.reset(new FeatureLabelGroupTree());
     
     m_sceneAssistant = std::unique_ptr<SceneClassAssistant>(new SceneClassAssistant());
     m_sceneAssistant->add("m_leftNegxPosteriorPoszInferiorPosYOrientationFlag",
@@ -200,6 +203,12 @@ NeuroglancerAnnotationFile::addPropertyInfo(NeuroglancerPropertyInfo* propertyIn
 {
     propertyInfo->setPropertyIndex(m_propertyInfos.size());
     m_propertyInfos.emplace_back(propertyInfo);
+    
+    if (propertyInfo->isLabels()) {
+        CaretAssert(propertyInfo->getLabelGroup());
+        propertyInfo->getLabelGroup()->sortChildren(0);
+        m_labelTreeModel->appendRow(propertyInfo->getLabelGroup());
+    }
 }
 
 /**
@@ -254,18 +263,31 @@ NeuroglancerAnnotationFile::getAnnotationWithUniqueID(const uint64_t uniqueID) c
 /**
  * @return The label models
  */
-std::vector<FeatureLabelModel*>
-NeuroglancerAnnotationFile::getLabelModels() const
+std::vector<FeatureLabelGroup*>
+NeuroglancerAnnotationFile::getLabelGroups() const
 {
-    std::vector<FeatureLabelModel*> labelModels;
+    std::vector<FeatureLabelGroup*> labelGroups;
     
     for (auto& pi : m_propertyInfos) {
         if (pi->isLabels()) {
-            labelModels.push_back(pi->getLabelModel());
+            labelGroups.push_back(pi->getLabelGroup());
         }
     }
     
-    return labelModels;
+    return labelGroups;
+}
+
+/**
+ * Pointer to the feature label tree
+ */
+FeatureLabelGroupTree*
+NeuroglancerAnnotationFile::getFeatureLabelGroupTree() const
+{
+    if ( ! m_labelTreeModelSortedFlag) {
+        m_labelTreeModelSortedFlag = true;
+        m_labelTreeModel->sort(0);
+    }
+    return m_labelTreeModel.get();
 }
 
 /**
@@ -710,10 +732,7 @@ NeuroglancerAnnotationFile::restoreFileDataFromScene(const SceneAttributes* scen
 void
 NeuroglancerAnnotationFile::updateDisplayedAnnotations()
 {
-    const std::vector<const NeuroglancerPropertyInfo*> allPropInfo(getAllPropertyInfos());
-    for (auto& ann : m_annotations) {
-        ann->updateDisplayedStatus(allPropInfo);
-    }
+    m_labelTreeModel->updateCheckedStatusOfAllChildren();
 }
 
 void

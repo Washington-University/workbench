@@ -42,13 +42,14 @@
 #include "DataFileException.h"
 #include "DataFileContentInformation.h"
 #include "FeatureFile.h"
-#include "FileInformation.h"
+#include "FeatureLabelGroup.h"
 #include "FeatureItem.h"
 #include "FeatureItemGroup.h"
 #include "FeatureLabel.h"
 #include "FeatureLabelModel.h"
 #include "FeatureItemModel.h"
 #include "FeaturePropertyValue.h"
+#include "FileInformation.h"
 #include "NeuroglancerAnnotation.h"
 #include "NeuroglancerPropertyInfo.h"
 #include "QtFileHelper.h"
@@ -777,27 +778,39 @@ NeuroglancerAnnotationFileImporter::parsePropertiesArray(const QJsonArray &props
         
         if ( ! enumLabels.empty()) {
             if (enumLabels.size() == enumValues.size()) {
-                FeatureLabelModel* labelModel(new FeatureLabelModel(description));
-                const int32_t numItems(enumLabels.size());
-                for (int32_t i = 0; i < numItems; i++) {
-                    property.m_enumValueLabel.insert(std::make_pair(enumValues[i],
-                                                                    enumLabels[i]));
-                    FeatureLabel* label(new FeatureLabel(enumValues[i],
-                                                         enumLabels[i]));
-                    labelModel->addLabel(label);
-                }
                 switch (m_readingTarget) {
                     case ReadingTarget::FEATURE_FILE:
+                    {
+                        FeatureLabelModel* labelModel(new FeatureLabelModel(description));
+                        const int32_t numItems(enumLabels.size());
+                        for (int32_t i = 0; i < numItems; i++) {
+                            property.m_enumValueLabel.insert(std::make_pair(enumValues[i],
+                                                                            enumLabels[i]));
+                            FeatureLabel* label(new FeatureLabel(enumValues[i],
+                                                                 enumLabels[i]));
+                            labelModel->addLabel(label);
+                        }
                         m_featureFile->m_labelModels.emplace_back(labelModel);
+                        property.m_labelModel = labelModel;
+                    }
                         break;
                     case ReadingTarget::NEUROGLANCER_ANNOTATION_FILE:
                     {
+                        FeatureLabelGroup* labelGroup(new FeatureLabelGroup(description));
+                        const int32_t numItems(enumLabels.size());
+                        for (int32_t i = 0; i < numItems; i++) {
+                            property.m_enumValueLabel.insert(std::make_pair(enumValues[i],
+                                                                            enumLabels[i]));
+                            FeatureLabel* label(new FeatureLabel(enumValues[i],
+                                                                 enumLabels[i]));
+                            labelGroup->addLabel(label);
+                        }
                         CaretAssert(neuroPropInfo);
-                        neuroPropInfo->setLabelModel(labelModel);
+                        neuroPropInfo->setLabelGroup(labelGroup);
+                        property.m_labelGroup = labelGroup;
                     }
                         break;
                 }
-                property.m_labelModel = labelModel;
             }
             else {
                 throw DataFileException("Number of enum values="
@@ -1048,7 +1061,7 @@ NeuroglancerAnnotationFileImporter::readNeuroglancerAnnotationFiles()
  */
 NeuroglancerAnnotationFileImporter::NewAnnotationInformation
 NeuroglancerAnnotationFileImporter::readAnnotationFromDataStream(QFile* file,
-                                                                 const QByteArray& dataBytes,
+                                                                 const QByteArray& /*dataBytes*/,
                                                                  QDataStream& dataStream,
                                                                  const uint64_t relationshipID,
                                                                  const uint64_t annotationID,

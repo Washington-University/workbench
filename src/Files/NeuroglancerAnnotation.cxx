@@ -325,9 +325,9 @@ NeuroglancerAnnotation::getIdentificationText(std::vector<std::vector<AString>>&
             if (pi->isLabels()) {
                 const int32_t propertyIndex(pi->getPropertyIndex());
                 const int32_t labelIndex(getPropertyAsLabelIndex(propertyIndex));
-                FeatureLabelModel* labelModel(pi->getLabelModel());
-                if (labelModel != NULL) {
-                    FeatureLabel* label(labelModel->getLabelWithValue(labelIndex));
+                FeatureLabelGroup* labelGroup(pi->getLabelGroup());
+                if (labelGroup != NULL) {
+                    FeatureLabel* label(labelGroup->getLabelWithValue(labelIndex));
                     if (label != NULL) {
                         valueText = label->text();
                     }

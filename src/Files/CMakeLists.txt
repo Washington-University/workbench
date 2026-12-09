@@ -28,6 +28,7 @@ ELSE()
     SET(MOC_INPUT_HEADER_FILES
         DataFileEditorModel.h
 	FeatureItemModel.h
+	FeatureLabelGroupTree.h
         FeatureLabelModel.h
         LabelSelectionItemModel.h
     )
@@ -150,6 +151,8 @@ FeatureItemModel.h
 FeatureItemTypeEnum.h
 FeatureKey.h
 FeatureLabel.h
+FeatureLabelGroup.h
+FeatureLabelGroupTree.h
 FeatureLabelModel.h
 FeaturePropertyDataTypeEnum.h
 FeaturePropertyValue.h
@@ -369,6 +372,8 @@ FeatureItemModel.cxx
 FeatureItemTypeEnum.cxx
 FeatureKey.cxx
 FeatureLabel.cxx
+FeatureLabelGroup.cxx
+FeatureLabelGroupTree.cxx
 FeatureLabelModel.cxx
 FeaturePropertyDataTypeEnum.cxx
 FeaturePropertyValue.cxx

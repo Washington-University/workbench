@@ -28,7 +28,6 @@
 #include <QLabel>
 #include <QLayout>
 #include <QLineEdit>
-#include <QTableView>
 #include <QTreeView>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -51,7 +50,7 @@
 #include "EventUserInterfaceUpdate.h"
 #include "GuiManager.h"
 #include "FeatureLabel.h"
-#include "FeatureLabelModel.h"
+#include "FeatureLabelGroupTree.h"
 #include "NeuroglancerAnnotationFile.h"
 #include "NeuroglancerPropertyInfo.h"
 #include "SceneClass.h"
@@ -83,8 +82,8 @@ using namespace caret;
  *    The parent object
  */
 NeuroglancerAnnotationViewController::NeuroglancerAnnotationViewController(const int32_t browserWindowIndex,
-                                                         const QString& parentObjectName,
-                                                         QWidget* parent)
+                                                                           const QString& parentObjectName,
+                                                                           QWidget* parent)
 : QWidget(parent),
 m_objectNamePrefix(parentObjectName
                    + ":NueroAnn")
@@ -113,12 +112,22 @@ m_objectNamePrefix(parentObjectName
     m_fileSelectionComboBox = new CaretDataFileSelectionComboBox(this);
     QObject::connect(m_fileSelectionComboBox, &CaretDataFileSelectionComboBox::fileSelected,
                      [=]() { this->updateViewController(); });
+    m_fileSelectionComboBox->setToolTip("Select Neuroglancer File");
+    m_fileSelectionComboBox->getWidget()->setObjectName(m_objectNamePrefix
+                                    + ":m_fileSelectionComboBox");
+    WuQMacroManager::instance()->addMacroSupportToObject(m_fileSelectionComboBox->getWidget(),
+                                                         "Select Neuroglancer File");
 
     QLabel* colorLabel(new QLabel("Color"));
     m_colorPropertySelectionComboBox = new ComboBoxItemInterfaceComboBox(this);
     QObject::connect(m_colorPropertySelectionComboBox, &ComboBoxItemInterfaceComboBox::itemActivated,
                      this, &NeuroglancerAnnotationViewController::colorPropertySelected);
-    
+    m_colorPropertySelectionComboBox->setToolTip("Select Neuroglancer Color Source");
+    m_colorPropertySelectionComboBox->getWidget()->setObjectName(m_objectNamePrefix
+                                    + ":m_colorPropertySelectionComboBox");
+    WuQMacroManager::instance()->addMacroSupportToObject(m_colorPropertySelectionComboBox->getWidget(),
+                                                         "Select Color Source");
+
     QGridLayout* fileLayout(new QGridLayout());
     fileLayout->setColumnStretch(1, 100);
     fileLayout->setContentsMargins(0, 0, 0, 0);
@@ -149,7 +158,7 @@ m_objectNamePrefix(parentObjectName
                         "Labels");
     m_tabWidget->addTab(transWidget,
                         "Transformation");
-    m_tabWidget->setCurrentWidget(attributesWidget);
+    m_tabWidget->setCurrentWidget(labelsWidget);
     m_tabWidget->getTabBar()->setToolTip("Select points tab");
     m_tabWidget->getTabBar()->setObjectName(m_objectNamePrefix
                                             + ":Tab");
@@ -190,24 +199,59 @@ NeuroglancerAnnotationViewController::createLabelsWidget()
 {
     const int BIG_STRETCH(100);
 
-    QLabel* fileLabel(new QLabel("Labels"));
-    m_labelModelSelectionComboBox = new QComboBox();
-    QObject::connect(m_labelModelSelectionComboBox, QOverload<int>::of(&QComboBox::activated),
-                     this,&NeuroglancerAnnotationViewController::labelModelComboBoxActivated);
+    QLabel* fileLabel(new QLabel("Scroll to Property"));
+    m_labelsModelJumpToFeatureLabelGroupComboBox = new QComboBox();
+    QObject::connect(m_labelsModelJumpToFeatureLabelGroupComboBox, QOverload<int>::of(&QComboBox::activated),
+                     this,&NeuroglancerAnnotationViewController::labelsModelJumpToFeatureLabelGroupBoxActivated);
+    m_labelsModelJumpToFeatureLabelGroupComboBox->setToolTip("Scroll to Feature Label Group");
+    m_labelsModelJumpToFeatureLabelGroupComboBox->setObjectName(m_objectNamePrefix
+                                     + ":m_labelsModelJumpToFeatureLabelGroupComboBox");
+    WuQMacroManager::instance()->addMacroSupportToObject(m_labelsModelJumpToFeatureLabelGroupComboBox,
+                                                         "Jump to Label Group");
     QHBoxLayout* fileLayout(new QHBoxLayout());
     fileLayout->addWidget(fileLabel);
-    fileLayout->addWidget(m_labelModelSelectionComboBox, BIG_STRETCH);
+    fileLayout->addWidget(m_labelsModelJumpToFeatureLabelGroupComboBox, BIG_STRETCH);
 
     QToolButton* allOnToolButton(new QToolButton());
     allOnToolButton->setText("On");
+    allOnToolButton->setToolTip("Turn all labels on");
     QObject::connect(allOnToolButton, &QToolButton::clicked,
                      [=]() { labelsAllOnOffButtonClicked(true); });
-    
+    allOnToolButton->setObjectName(m_objectNamePrefix
+                                   + ":allOnToolButton");
+    WuQMacroManager::instance()->addMacroSupportToObject(allOnToolButton,
+                                                         "All Labels On");
+
     QToolButton* allOffToolButton(new QToolButton());
     allOffToolButton->setText("Off");
+    allOffToolButton->setToolTip("Turn all labels off");
     QObject::connect(allOffToolButton, &QToolButton::clicked,
                      [=]() { labelsAllOnOffButtonClicked(false); });
-    
+    allOffToolButton->setObjectName(m_objectNamePrefix
+                                   + ":allOffToolButton");
+    WuQMacroManager::instance()->addMacroSupportToObject(allOffToolButton,
+                                                         "All Labels Off");
+
+    QToolButton* expandAllToolButton(new QToolButton());
+    expandAllToolButton->setText("Exp");
+    expandAllToolButton->setToolTip("Expand all labels in hierarchy");
+    QObject::connect(expandAllToolButton, &QToolButton::clicked,
+                     [=]() { labelsExpandCollapseButtonClicked(true); });
+    expandAllToolButton->setObjectName(m_objectNamePrefix
+                                   + ":expandAllToolButton");
+    WuQMacroManager::instance()->addMacroSupportToObject(expandAllToolButton,
+                                                         "Expand All Labels");
+
+    QToolButton* collapseAllToolButton(new QToolButton());
+    collapseAllToolButton->setText("Coll");
+    collapseAllToolButton->setToolTip("Collapse all labels in hierarchy");
+    QObject::connect(collapseAllToolButton, &QToolButton::clicked,
+                     [=]() { labelsExpandCollapseButtonClicked(false); });
+    collapseAllToolButton->setObjectName(m_objectNamePrefix
+                                   + ":collapseAllToolButton");
+    WuQMacroManager::instance()->addMacroSupportToObject(collapseAllToolButton,
+                                                         "Collapse all labels");
+
     m_labelFindAction = new QAction("Find");
     m_labelFindAction->setToolTip("Find the first item containing the text");
     m_labelFindAction->setEnabled(false);
@@ -236,14 +280,15 @@ NeuroglancerAnnotationViewController::createLabelsWidget()
     buttonsLayout->setContentsMargins(2, 2, 2, 2);
     buttonsLayout->addWidget(allOnToolButton);
     buttonsLayout->addWidget(allOffToolButton);
+    buttonsLayout->addWidget(expandAllToolButton);
+    buttonsLayout->addWidget(collapseAllToolButton);
     buttonsLayout->addWidget(findToolButton);
     buttonsLayout->addWidget(nextToolButton);
     buttonsLayout->addWidget(m_labelFindTextLineEdit, 100);
 
-    m_labelsTableView = new QTableView();
-    m_labelsTableView->horizontalHeader()->setVisible(false);
-    m_labelsTableView->verticalHeader()->setVisible(false);
-    QObject::connect(m_labelsTableView, &QTableView::clicked,
+    m_labelsTreeView = new QTreeView();
+    m_labelsTreeView->header()->hide();
+    QObject::connect(m_labelsTreeView, &QTreeView::clicked,
                      this, &NeuroglancerAnnotationViewController::labelTableViewItemClicked);
 
     QWidget* widget(new QWidget());
@@ -252,9 +297,23 @@ NeuroglancerAnnotationViewController::createLabelsWidget()
     layout->setSpacing(layout->spacing() / 2);
     layout->addLayout(fileLayout);
     layout->addLayout(buttonsLayout);
-    layout->addWidget(m_labelsTableView);
+    layout->addWidget(m_labelsTreeView);
 
     return widget;
+}
+
+/**
+ * @return The model displayed in the label tree view or NULL if none
+ */
+FeatureLabelGroupTree*
+NeuroglancerAnnotationViewController::getSelectedFeatureLabelGroupTree()
+{
+    NeuroglancerAnnotationFile* neuroAnnFile(getSelectedFile());
+    if (neuroAnnFile != NULL) {
+        return neuroAnnFile->getFeatureLabelGroupTree();
+    }
+    
+    return NULL;
 }
 
 /**
@@ -266,7 +325,7 @@ NeuroglancerAnnotationViewController::labelFindActionTriggered()
     m_labelFindItemModelIndices.clear();
     m_labelFindItemsCurrentIndex = 0;
     
-    FeatureLabelModel* labelModel(getSelectedLabelModel());
+    FeatureLabelGroupTree* labelModel(getSelectedFeatureLabelGroupTree());
     if (labelModel != NULL) {
         const QString findText(m_labelFindTextLineEdit->text().trimmed());
         
@@ -312,9 +371,9 @@ NeuroglancerAnnotationViewController::labelScrollTreeViewToFindItem()
         CaretAssertVectorIndex(m_labelFindItemModelIndices, m_labelFindItemsCurrentIndex);
         const QModelIndex modelIndex(m_labelFindItemModelIndices[m_labelFindItemsCurrentIndex]);
         if (modelIndex.isValid()) {
-            m_labelsTableView->setCurrentIndex(modelIndex);
-            m_labelsTableView->scrollTo(modelIndex,
-                                        QTreeView::PositionAtCenter);
+            m_labelsTreeView->setCurrentIndex(modelIndex);
+            m_labelsTreeView->scrollTo(modelIndex,
+                                       QTreeView::PositionAtCenter);
         }
         
         /*
@@ -376,7 +435,12 @@ NeuroglancerAnnotationViewController::createAttributesWidget()
     m_symbolScaleSpinBox->setFixedWidth(spinBoxWidth);
     QObject::connect(m_symbolScaleSpinBox, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
                      [=]() { processAttributesChanges(); });
-    
+    m_symbolScaleSpinBox->setToolTip("Set symbol scale");
+    m_symbolScaleSpinBox->setObjectName(m_objectNamePrefix
+                                                    + ":m_symbolScaleSpinBox");
+    WuQMacroManager::instance()->addMacroSupportToObject(m_symbolScaleSpinBox,
+                                                         "Set symbol scale");
+
     QLabel* distanceToVolumeSliceLabel = new QLabel("Distance to Volume Slice");
     m_distanceToVolumeSliceSpinBox = new QDoubleSpinBox();
     m_distanceToVolumeSliceSpinBox->setRange(0.0, 10000.0);
@@ -385,7 +449,12 @@ NeuroglancerAnnotationViewController::createAttributesWidget()
     m_distanceToVolumeSliceSpinBox->setFixedWidth(spinBoxWidth);
     QObject::connect(m_distanceToVolumeSliceSpinBox, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
                      [=]() { processAttributesChanges(); });
-    
+    m_distanceToVolumeSliceSpinBox->setToolTip("Set distance to volume slice");
+    m_distanceToVolumeSliceSpinBox->setObjectName(m_objectNamePrefix
+                                                    + ":m_distanceToVolumeSliceSpinBox");
+    WuQMacroManager::instance()->addMacroSupportToObject(m_distanceToVolumeSliceSpinBox,
+                                                         "Set distance to volume slice");
+
     QWidget* widget = new QWidget();
     QGridLayout* layout = new QGridLayout(widget);
     layout->setVerticalSpacing(layout->verticalSpacing() / 2);
@@ -609,14 +678,19 @@ NeuroglancerAnnotationViewController::receiveEvent(Event* event)
  *    Index of item selected
  */
 void
-NeuroglancerAnnotationViewController::labelModelComboBoxActivated(int /*index*/)
+NeuroglancerAnnotationViewController::labelsModelJumpToFeatureLabelGroupBoxActivated(int index)
 {
-    FeatureLabelModel* labelModel(getSelectedLabelModel());
-    m_labelsTableView->setModel(labelModel);
-    if (labelModel != NULL) {
-        const int32_t numCols(labelModel->columnCount());
-        for (int32_t i = 0; i < numCols; i++) {
-            m_labelsTableView->resizeColumnToContents(i);
+    if ((index >= 0)
+        && (index <m_labelsModelJumpToFeatureLabelGroupComboBox->count())) {
+        const QVariant data(m_labelsModelJumpToFeatureLabelGroupComboBox->itemData(index));
+        FeatureLabelGroup* featureLabelGroup(data.value<FeatureLabelGroup*>());
+        CaretAssert(featureLabelGroup);
+        
+        const QModelIndex modelIndex(featureLabelGroup->index());
+        if (modelIndex.isValid()) {
+            m_labelsTreeView->setCurrentIndex(modelIndex);
+            m_labelsTreeView->scrollTo(modelIndex,
+                                       QTreeView::PositionAtCenter);
         }
     }
 }
@@ -627,53 +701,25 @@ NeuroglancerAnnotationViewController::labelModelComboBoxActivated(int /*index*/)
 void
 NeuroglancerAnnotationViewController::updateLabelWidget()
 {
-    FeatureLabelModel* previousSelectedLabelModel(getSelectedLabelModel());
-    m_labelModelSelectionComboBox->clear();
+    QStandardItemModel* previousSelectedLabelModel(getSelectedFeatureLabelGroupTree());
+    m_labelsModelJumpToFeatureLabelGroupComboBox->clear();
     
-    Brain* brain = GuiManager::get()->getBrain();
-    DisplayPropertiesNeuroglancerAnnotation* dpna(brain->getDisplayPropertiesNeuroglancerAnnotation());
-    NeuroglancerAnnotationFile* neuroAnnFile(dpna->getSelectedFile());
+    NeuroglancerAnnotationFile* neuroAnnFile(getSelectedFile());
     if (neuroAnnFile != NULL) {
-        int32_t selectedIndex(-1);
-        std::vector<FeatureLabelModel*> labelModels(neuroAnnFile->getLabelModels());
-        const int32_t numLabelModels(labelModels.size());
-        for (int32_t i = 0; i < numLabelModels; i++) {
-            CaretAssertVectorIndex(labelModels, i);
-            FeatureLabelModel* labelModel(labelModels[i]);
-            CaretAssert(labelModel);
-            if (labelModel == previousSelectedLabelModel) {
-                selectedIndex = m_labelModelSelectionComboBox->count();
-            }
-            m_labelModelSelectionComboBox->addItem(labelModel->getDescription(),
-                                                   QVariant::fromValue(labelModel));
-        }
+        m_labelsTreeView->setModel(getSelectedFeatureLabelGroupTree());
+        m_labelsTreeView->expandAll();
         
-        if (selectedIndex >= 0) {
-            m_labelModelSelectionComboBox->setCurrentIndex(selectedIndex);
+        const std::vector<FeatureLabelGroup*> labelGroups(neuroAnnFile->getLabelGroups());
+        for (FeatureLabelGroup* flg : labelGroups) {
+            m_labelsModelJumpToFeatureLabelGroupComboBox->addItem(flg->text(),
+                                                          QVariant::fromValue(flg));
         }
+        m_labelsModelJumpToFeatureLabelGroupComboBox->model()->sort(0);
     }
     
-    if (previousSelectedLabelModel != getSelectedLabelModel()) {
-        labelModelComboBoxActivated(m_labelModelSelectionComboBox->currentIndex());
+    if (previousSelectedLabelModel != getSelectedFeatureLabelGroupTree()) {
     }
 }
-
-/**
- * @return The selected label model
- */
-FeatureLabelModel*
-NeuroglancerAnnotationViewController::getSelectedLabelModel()
-{
-    FeatureLabelModel* labelModel(NULL);
-    
-    if (m_labelModelSelectionComboBox->count() > 0) {
-        const QVariant data(m_labelModelSelectionComboBox->currentData());
-        labelModel = data.value<FeatureLabelModel*>();
-    }
-    
-    return labelModel;
-}
-
 
 /**
  * Called when user clicks on an item in the label table view.
@@ -682,16 +728,37 @@ NeuroglancerAnnotationViewController::getSelectedLabelModel()
 void
 NeuroglancerAnnotationViewController::labelTableViewItemClicked(const QModelIndex& index)
 {
-    FeatureLabelModel* labelModel(getSelectedLabelModel());
-    if (labelModel != NULL) {
-        QStandardItem* standardItem(labelModel->itemFromIndex(index));
+    FeatureLabelGroupTree* featureLabelGroupTree(getSelectedFeatureLabelGroupTree());
+    if (featureLabelGroupTree != NULL) {
+        QStandardItem* standardItem(featureLabelGroupTree->itemFromIndex(index));
         if (standardItem != NULL) {
+            FeatureLabelGroup* featureLabelGroup(dynamic_cast<FeatureLabelGroup*>(standardItem));
+            if (featureLabelGroup != NULL) {
+                featureLabelGroup->setAllChildrenChecked(standardItem->checkState() == Qt::Checked);
+            }
+            else {
+                FeatureLabel* featureLabel(dynamic_cast<FeatureLabel*>(standardItem));
+                if (featureLabel != NULL) {
+                    /* Do not need to do anything as the label's check state is changed */
+                }
+                else {
+                    CaretAssertMessage(0, ("What is this item: "
+                                           + standardItem->text()));
+                }
+            }
+            
+            featureLabelGroupTree->updateCheckedStatusOfAllChildren();
+
+            /*
+             * Label on/off status controls display of annotations
+             */
             NeuroglancerAnnotationFile* neuroAnnFile(getSelectedFile());
             CaretAssert(neuroAnnFile);
             neuroAnnFile->updateDisplayedAnnotations();
+
+            EventManager::get()->sendEvent(EventGraphicsPaintSoonAllWindows().getPointer());
         }
     }
-    EventManager::get()->sendEvent(EventGraphicsPaintSoonAllWindows().getPointer());
 }
 
 /**
@@ -702,15 +769,31 @@ NeuroglancerAnnotationViewController::labelTableViewItemClicked(const QModelInde
 void
 NeuroglancerAnnotationViewController::labelsAllOnOffButtonClicked(const bool onFlag)
 {
-    FeatureLabelModel* labelModel(getSelectedLabelModel());
-    if (labelModel != NULL) {
-        labelModel->setAllLabelsDisplayed(onFlag);
+    FeatureLabelGroupTree* featureLabelGroupTree(getSelectedFeatureLabelGroupTree());
+    if (featureLabelGroupTree != NULL) {
+        featureLabelGroupTree->setAllChecked(onFlag);
         
         NeuroglancerAnnotationFile* neuroAnnFile(getSelectedFile());
         CaretAssert(neuroAnnFile);
         neuroAnnFile->updateDisplayedAnnotations();
     }
     EventManager::get()->sendEvent(EventGraphicsPaintSoonAllWindows().getPointer());
+}
+
+/**
+ * Expand or collapse all labels in the hierarchy
+ * @param expandFlag
+ *    If true, expand, else, collapse.
+ */
+void
+NeuroglancerAnnotationViewController::labelsExpandCollapseButtonClicked(const bool expandFlag)
+{
+    if (expandFlag) {
+        m_labelsTreeView->expandAll();
+    }
+    else {
+        m_labelsTreeView->collapseAll();
+    }
 }
 
 /**

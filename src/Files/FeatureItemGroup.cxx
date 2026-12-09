@@ -35,7 +35,7 @@ using namespace caret;
     
 /**
  * \class caret::FeatureItemGroup 
- * \brief Groups features together in a model
+ * \brief Groups features together into children of a QStandardItem for use in a tree models QStandardModel
  * \ingroup Files
  */
 

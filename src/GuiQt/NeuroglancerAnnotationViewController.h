@@ -34,7 +34,7 @@ class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
 class QLineEdit;
-class QTableView;
+class QTreeView;
 
 namespace caret {
 
@@ -42,7 +42,7 @@ namespace caret {
     class ComboBoxItemInterface;
     class ComboBoxItemInterfaceComboBox;
     class DisplayGroupEnumComboBox;
-    class FeatureLabelModel;
+    class FeatureLabelGroupTree;
     class NeuroglancerAnnotationFile;
     class WuQTabWidget;
     
@@ -74,7 +74,7 @@ namespace caret {
         
         void processAttributesChanges();
         
-        void labelModelComboBoxActivated(int index);
+        void labelsModelJumpToFeatureLabelGroupBoxActivated(int index);
         
         void labelTableViewItemClicked(const QModelIndex& index);
 
@@ -103,6 +103,8 @@ namespace caret {
         
         void labelsAllOnOffButtonClicked(const bool onFlag);
         
+        void labelsExpandCollapseButtonClicked(const bool expandFlag);
+        
         QWidget* createAttributesWidget();
         
         QWidget* createLabelsWidget();
@@ -115,7 +117,7 @@ namespace caret {
         
         NeuroglancerAnnotationFile* getSelectedFile();
         
-        FeatureLabelModel* getSelectedLabelModel();
+        FeatureLabelGroupTree* getSelectedFeatureLabelGroupTree();
         
         void labelResetFindItemsAndFindText();
         
@@ -141,9 +143,9 @@ namespace caret {
         
         static std::set<NeuroglancerAnnotationViewController*> allNeuroglancerAnnotationViewControllers;
         
-        QComboBox* m_labelModelSelectionComboBox;
+        QComboBox* m_labelsModelJumpToFeatureLabelGroupComboBox;
         
-        QTableView* m_labelsTableView;
+        QTreeView* m_labelsTreeView;
         
         QAction* m_labelFindAction;
         QAction* m_labelNextAction;

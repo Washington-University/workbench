@@ -42,6 +42,7 @@ namespace caret {
     class FeatureFile;
     class FeatureItem;
     class FeatureItemModel;
+    class FeatureLabelGroup;
     class FeatureLabelModel;
     class FileInformation;
     class NeuroglancerAnnotation;
@@ -167,6 +168,7 @@ namespace caret {
             int64_t m_fileOffset = -1;
             int32_t m_propertyIndex;
             FeatureLabelModel* m_labelModel = NULL;
+            FeatureLabelGroup* m_labelGroup = NULL;
         };
         
         enum class ReadingTarget {
