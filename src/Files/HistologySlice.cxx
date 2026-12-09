@@ -461,7 +461,7 @@ bool
 HistologySlice::projectStereotaxicXyzToSlice(const Vector3D stereotaxicXYZ,
                                             Vector3D& stereotaxicOnSliceXYZ) const
 {
-    const Plane plane(getStereotaxicPlane());
+    const Plane& plane(getStereotaxicPlane());
     if (plane.isValidPlane()) {
         plane.projectPointToPlane(stereotaxicXYZ,
                                   stereotaxicOnSliceXYZ);
