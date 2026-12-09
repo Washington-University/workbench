@@ -682,8 +682,9 @@ NeuroglancerAnnotationViewController::labelsModelJumpToFeatureLabelGroupBoxActiv
 {
     if ((index >= 0)
         && (index <m_labelsModelJumpToFeatureLabelGroupComboBox->count())) {
-        const QVariant data(m_labelsModelJumpToFeatureLabelGroupComboBox->itemData(index));
-        FeatureLabelGroup* featureLabelGroup(data.value<FeatureLabelGroup*>());
+        void* dataPointer(m_labelsModelJumpToFeatureLabelGroupComboBox->itemData(index).value<void*>());
+        CaretAssert(dataPointer);
+        FeatureLabelGroup* featureLabelGroup(reinterpret_cast<FeatureLabelGroup*>(dataPointer));
         CaretAssert(featureLabelGroup);
         
         const QModelIndex modelIndex(featureLabelGroup->index());
@@ -711,8 +712,9 @@ NeuroglancerAnnotationViewController::updateLabelWidget()
         
         const std::vector<FeatureLabelGroup*> labelGroups(neuroAnnFile->getLabelGroups());
         for (FeatureLabelGroup* flg : labelGroups) {
+            void* dataPointer(reinterpret_cast<void*>(flg));
             m_labelsModelJumpToFeatureLabelGroupComboBox->addItem(flg->text(),
-                                                          QVariant::fromValue(flg));
+                                                                  QVariant::fromValue(dataPointer));
         }
         m_labelsModelJumpToFeatureLabelGroupComboBox->model()->sort(0);
     }
