@@ -58,6 +58,8 @@ namespace caret {
                      uint8_t& blue,
                      uint8_t& alpha) const;
         
+        void getRgbaAsFloat(float rgbaFloat[4]) const;
+        
         void setRgba(const uint8_t rgba[4]);
         
         void setRgba(const uint8_t red,

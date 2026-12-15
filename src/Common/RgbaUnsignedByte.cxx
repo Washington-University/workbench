@@ -203,6 +203,26 @@ RgbaUnsignedByte::getRgba(uint8_t rgba[4]) const
 }
 
 /**
+ * Get the color components into an array as floats ranging [0.0, 1.0]
+ *
+ * @param rgba
+ *    Output array with room for four elements: red, green, blue, alpha.
+ */
+void
+RgbaUnsignedByte::getRgbaAsFloat(float rgbaFloat[4]) const
+{
+    uint8_t rgba[4];
+    getRgba(rgba);
+    
+    for (int32_t i = 0; i < 4; i++) {
+        float v(static_cast<float>(rgba[i]) / 255.0);
+        if (v > 1.0) v = 1.0;
+        rgbaFloat[i] = v;
+    }
+}
+
+
+/**
  * Get the color components.
  *
  * @param red
