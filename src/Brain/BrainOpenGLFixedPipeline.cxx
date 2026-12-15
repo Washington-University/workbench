@@ -128,6 +128,7 @@
 #include "GraphicsPrimitiveV3fT2f.h"
 #include "GraphicsPrimitiveV3fN3fC4f.h"
 #include "GraphicsRegionSelectionBox.h"
+#include "GraphicsShaderSpheres.h"
 #include "GraphicsShape.h"
 #include "GraphicsUtilitiesOpenGL.h"
 #include "GraphicsViewport.h"
@@ -250,6 +251,8 @@ BrainOpenGLFixedPipeline::~BrainOpenGLFixedPipeline()
     this->colorIdentification = NULL;
     
     GraphicsShape::deleteAllPrimitives();
+    
+    GraphicsShaderSpheres::deleteShaderSphere();
 }
 
 /**
@@ -3950,7 +3953,8 @@ BrainOpenGLFixedPipeline::drawSurfaceNodeAttributes(Surface* surface,
  *   Info about border being drawn.
  */
 void
-BrainOpenGLFixedPipeline::drawBorder(const BorderDrawInfo& borderDrawInfo)
+BrainOpenGLFixedPipeline::drawBorder(const BorderDrawInfo& borderDrawInfo,
+                                     const bool viewingFromRightFlag)
 {
     CaretAssert(borderDrawInfo.surface);
     CaretAssert(borderDrawInfo.topologyHelper);
@@ -3983,6 +3987,7 @@ BrainOpenGLFixedPipeline::drawBorder(const BorderDrawInfo& borderDrawInfo)
     bool drawSquarePoints = false;
     bool drawLineSegments  = false;
     bool drawPolylines    = false;
+    bool drawShaderSpheres = false;
     switch (drawType) {
         case BorderDrawingTypeEnum::DRAW_AS_LINES:
             drawLineSegments = true;
@@ -4014,6 +4019,17 @@ BrainOpenGLFixedPipeline::drawBorder(const BorderDrawInfo& borderDrawInfo)
             }
             break;
         case BorderDrawingTypeEnum::DRAW_AS_TESTING_MODE_TWO:
+            if (borderDrawInfo.isSelect) {
+                /*
+                 * Use older spheres for SELECTION since selection is
+                 * encoded as RGB.  Faster spheres may alter the RGB
+                 * values slightly which messes up identification.
+                 */
+                drawSphericalPoints = true;
+            }
+            else {
+                drawShaderSpheres = true;
+            }
             break;
     }
     
@@ -4084,6 +4100,12 @@ BrainOpenGLFixedPipeline::drawBorder(const BorderDrawInfo& borderDrawInfo)
         fastSymbolPointsXYZ.reserve(numBorderPoints);
     }
 
+    /*
+     * For shader spheres
+     */
+    std::vector<float> shaderPointsXYZ;
+    shaderPointsXYZ.reserve(numBorderPoints * 3);
+    
     /*
      * Due to the possibility of 'unstretched lines' not being drawn
      * must OPENGL_LINES must be used since there is no way to skip
@@ -4297,6 +4319,12 @@ BrainOpenGLFixedPipeline::drawBorder(const BorderDrawInfo& borderDrawInfo)
                 }
             }
             
+            if (drawShaderSpheres) {
+                shaderPointsXYZ.push_back(xyz[0]);
+                shaderPointsXYZ.push_back(xyz[1]);
+                shaderPointsXYZ.push_back(xyz[2]);
+            }
+            
             if (linesPrimitive) {
                 if (drawLineSegments) {
                     if (lastPointForLineValidFlag) {
@@ -4390,6 +4418,16 @@ BrainOpenGLFixedPipeline::drawBorder(const BorderDrawInfo& borderDrawInfo)
             }
             glEnd();
         }
+    }
+    else if (drawShaderSpheres) {
+        glEnable(GL_DEPTH_TEST);
+        testForOpenGLError("Before GraphicsShaderSpheres::drawSpheres()");
+        RgbaUnsignedByte rgba(solidColorRGBA);
+        GraphicsShaderSpheres::drawSpheres(shaderPointsXYZ,
+                                           pointDiameter,
+                                           rgba,
+                                           viewingFromRightFlag);
+        testForOpenGLError("After GraphicsShaderSpheres::drawSpheres()");
     }
     if (linesIdentificationPrimitive) {
         if (linesIdentificationPrimitive->isValid()) {
@@ -4818,7 +4856,22 @@ BrainOpenGLFixedPipeline::drawSurfaceBorders(Surface* surface)
             break;
     }
     
-
+    float ortho16[16];
+    glGetFloatv(GL_PROJECTION_MATRIX, ortho16);
+    bool viewingFromRightFlag(false);
+    if (ortho16[10] != 0.0) {
+//        const float near(( 1.0 + ortho16[14]) / ortho16[10]);
+//        const float far( (-1.0 + ortho16[14]) / ortho16[10]);
+//        if (near > far) {
+//            viewingFromRightFlag = true;
+//        }
+        const float left( (-1.0 - ortho16[12]) / ortho16[0]);
+        const float right(( 1.0 - ortho16[12]) / ortho16[0]);
+        if (left > right) {
+            viewingFromRightFlag = true;
+        }
+    }
+    
     Brain* brain = surface->getBrainStructure()->getBrain();
     const DisplayPropertiesBorders* borderDisplayProperties = brain->getDisplayPropertiesBorders();
     const DisplayGroupEnum::Enum displayGroup = borderDisplayProperties->getDisplayGroupForTab(this->windowTabIndex);
@@ -4925,7 +4978,8 @@ BrainOpenGLFixedPipeline::drawSurfaceBorders(Surface* surface)
                 borderDrawInfo.anatomicalSurface = bs->getPrimaryAnatomicalSurface();
             }
             
-            this->drawBorder(borderDrawInfo);
+            this->drawBorder(borderDrawInfo,
+                             viewingFromRightFlag);
         }
     }
     
@@ -4989,7 +5043,8 @@ BrainOpenGLFixedPipeline::drawSurfaceBorderBeingDrawn(const Surface* surface)
         borderDrawInfo.anatomicalSurface = NULL;
         borderDrawInfo.unstretchedLinesLength = -1.0;
         
-        this->drawBorder(borderDrawInfo);
+        this->drawBorder(borderDrawInfo,
+                         false);
     }
 }
 

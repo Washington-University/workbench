@@ -46,6 +46,8 @@ GraphicsPrimitiveV3fN3fC4ub.h
 GraphicsPrimitiveV3fT2f.h
 GraphicsPrimitiveV3fT3f.h
 GraphicsRegionSelectionBox.h
+GraphicsShaderBase.h
+GraphicsShaderSpheres.h
 GraphicsShapeOptimizedDrawing.h
 GraphicsShape.h
 GraphicsTextureMagnificationFilterEnum.h
@@ -82,6 +84,8 @@ GraphicsPrimitiveV3fN3fC4ub.cxx
 GraphicsPrimitiveV3fT2f.cxx
 GraphicsPrimitiveV3fT3f.cxx
 GraphicsRegionSelectionBox.cxx
+GraphicsShaderBase.cxx
+GraphicsShaderSpheres.cxx
 GraphicsShapeOptimizedDrawing.cxx
 GraphicsShape.cxx
 GraphicsTextureMagnificationFilterEnum.cxx

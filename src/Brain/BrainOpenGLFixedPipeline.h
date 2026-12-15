@@ -291,7 +291,8 @@ namespace caret {
             float unstretchedLinesLength;
         };
         
-        void drawBorder(const BorderDrawInfo& borderDrawInfo);
+        void drawBorder(const BorderDrawInfo& borderDrawInfo,
+                        const bool viewingFromRightFlag);
         
         bool unstretchedBorderLineTest(const float p1[3],
                                        const float p2[3],
