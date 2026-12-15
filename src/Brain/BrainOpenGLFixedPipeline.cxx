@@ -3995,6 +3995,19 @@ BrainOpenGLFixedPipeline::drawBorder(const BorderDrawInfo& borderDrawInfo,
         case BorderDrawingTypeEnum::DRAW_AS_POLYLINES:
             drawPolylines = true;
             break;
+        case BorderDrawingTypeEnum::DRAW_AS_SHADER_SPHERES:
+            if (borderDrawInfo.isSelect) {
+                /*
+                 * Use older spheres for SELECTION since selection is
+                 * encoded as RGB.  Faster spheres may alter the RGB
+                 * values slightly which messes up identification.
+                 */
+                drawSphericalPoints = true;
+            }
+            else {
+                drawShaderSpheres = true;
+            }
+            break;
         case BorderDrawingTypeEnum::DRAW_AS_POINTS_SPHERES:
             drawSphericalPoints = true;
             break;
@@ -4019,17 +4032,6 @@ BrainOpenGLFixedPipeline::drawBorder(const BorderDrawInfo& borderDrawInfo,
             }
             break;
         case BorderDrawingTypeEnum::DRAW_AS_TESTING_MODE_TWO:
-            if (borderDrawInfo.isSelect) {
-                /*
-                 * Use older spheres for SELECTION since selection is
-                 * encoded as RGB.  Faster spheres may alter the RGB
-                 * values slightly which messes up identification.
-                 */
-                drawSphericalPoints = true;
-            }
-            else {
-                drawShaderSpheres = true;
-            }
             break;
     }
     

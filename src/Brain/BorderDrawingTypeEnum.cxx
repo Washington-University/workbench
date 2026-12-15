@@ -81,6 +81,10 @@ BorderDrawingTypeEnum::initialize()
                                              "DRAW_AS_POLYLINES",
                                              "Polylines"));
     
+    enumData.push_back(BorderDrawingTypeEnum(DRAW_AS_SHADER_SPHERES,
+                                             "DRAW_AS_SHADER_SPHERES",
+                                             "Spheres (Fast)"));
+    
     enumData.push_back(BorderDrawingTypeEnum(DRAW_AS_POINTS_SPHERES,
                                              "DRAW_AS_POINTS_SPHERES",
                                              "Spheres"));

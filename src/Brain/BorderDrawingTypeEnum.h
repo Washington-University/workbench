@@ -39,6 +39,8 @@ public:
         DRAW_AS_LINES,
         /** draw as lines but thicker and slower */
         DRAW_AS_POLYLINES,
+        /** draw as spherical points using a shader*/
+        DRAW_AS_SHADER_SPHERES,
         /** draw as spherical points */
         DRAW_AS_POINTS_SPHERES,
         /** draw as square points */
