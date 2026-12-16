@@ -49,6 +49,11 @@ using namespace caret;
  * While it would be preferable to use Qt:DateFormat::ISODate, the "string"
  * methods in QDateTime that use the enumerated type were not added
  * until Qt 6.
+ *
+ * This class and the XML reader use "Qt::TimeSpec" which is deprecated in
+ * Qt 6.9 and recommends switching to QTimeZone().  However we need to
+ * support Qt as old as 5.7 and many of the parts of QTimeZone() are not
+ * in older versions of Qt.
  */
 QString
 SceneInfo::getDataTimeFormatForFileReadingSaving()

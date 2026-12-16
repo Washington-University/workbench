@@ -112,7 +112,7 @@ SceneInfoXmlStreamReader::readSceneInfo(QXmlStreamReader& xmlReader,
                         dateTime = QDateTime::fromString(dateTimeText,
                                                          SceneInfo::getDataTimeFormatForFileReadingSaving());
                         if (dateTime.isValid()) {
-                            dateTime.setTimeZone(QTimeZone::utc());
+                            dateTime.setTimeSpec(Qt::UTC);
                         }
                         else {
                             CaretLogWarning("Invalid date/time created string: "
@@ -128,7 +128,7 @@ SceneInfoXmlStreamReader::readSceneInfo(QXmlStreamReader& xmlReader,
                         dateTime = QDateTime::fromString(dateTimeText,
                                                          SceneInfo::getDataTimeFormatForFileReadingSaving());
                         if (dateTime.isValid()) {
-                            dateTime.setTimeZone(QTimeZone::utc());
+                            dateTime.setTimeSpec(Qt::UTC);
                         }
                         else {
                             CaretLogWarning("Invalid date/time modified string: "
