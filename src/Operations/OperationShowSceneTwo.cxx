@@ -718,7 +718,7 @@ OperationShowSceneTwo::useParameters(OperationParameters* myParams,
          */
         if ((rotateSurfaceCiftiLabelFile != NULL)
             && (rotateSurfaceMapIndex >= 0)
-            && (rotateSurfaceLabelKey > 0)) {
+            && (rotateSurfaceLabelKey >= 0)) { /* zero is a valid label key (invalid name is negative and rejected above) */
             rotateSurfaceToCiftiLabelValidFlag = true;
         }
     }
@@ -985,19 +985,28 @@ OperationShowSceneTwo::useParameters(OperationParameters* myParams,
             const bool createIfNotFound(false);
             const BrainStructure* bs(brain->getBrainStructure(rotateSurfaceStructure,
                                                               createIfNotFound));
-            const int32_t surfaceNumberOfNodes(bs->getNumberOfNodes());
-           
             std::vector<int32_t> surfaceNodeIndices;
-            rotateSurfaceCiftiLabelFile->getNodeIndicesWithLabelKey(rotateSurfaceStructure,
-                                                                    surfaceNumberOfNodes,
-                                                                    rotateSurfaceMapIndex,
-                                                                    rotateSurfaceLabelKey,
-                                                                    surfaceNodeIndices);
-            
-            if (surfaceNodeIndices.empty()) {
-                std::cout << "WARNING: Rotate to label does not map to any surface vertices" << std::endl;
+            if (bs == NULL) {
+                /*
+                 * Previously, NULL was dereferenced when the scene has no
+                 * surface with the requested structure
+                 */
+                std::cout << "WARNING: Rotate to label ignored, scene does not contain a surface for structure "
+                << StructureEnum::toName(rotateSurfaceStructure) << std::endl;
             }
             else {
+                const int32_t surfaceNumberOfNodes(bs->getNumberOfNodes());
+                rotateSurfaceCiftiLabelFile->getNodeIndicesWithLabelKey(rotateSurfaceStructure,
+                                                                        surfaceNumberOfNodes,
+                                                                        rotateSurfaceMapIndex,
+                                                                        rotateSurfaceLabelKey,
+                                                                        surfaceNodeIndices);
+                if (surfaceNodeIndices.empty()) {
+                    std::cout << "WARNING: Rotate to label does not map to any surface vertices" << std::endl;
+                }
+            }
+            
+            if ( ! surfaceNodeIndices.empty()) {
                 EventBrowserTabGetAll allTabsEvent;
                 EventManager::get()->sendEvent(allTabsEvent.getPointer());
                 std::vector<int32_t> allBrowserTabIndices(allTabsEvent.getBrowserTabIndices());
