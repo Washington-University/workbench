@@ -1092,7 +1092,7 @@ UserInputModeView::gestureEvent(const GestureEvent& gestureEvent)
                                 if (modelXyzValidFlag) {
                                     browserTabContent->applyHistologyMouseScaling(viewportContent,
                                                                                   gestureEvent.getStartCenterX(),
-                                                                                  gestureEvent.getStartCenterX(),
+                                                                                  gestureEvent.getStartCenterY(),
                                                                                   deltaY,
                                                                                   modelXYZ[0],
                                                                                   modelXYZ[1],
@@ -1138,7 +1138,7 @@ UserInputModeView::gestureEvent(const GestureEvent& gestureEvent)
                             if (modelXyzValidFlag) {
                                 browserTabContent->applyMediaMouseScaling(viewportContent,
                                                                           gestureEvent.getStartCenterX(),
-                                                                          gestureEvent.getStartCenterX(),
+                                                                          gestureEvent.getStartCenterY(),
                                                                           deltaY,
                                                                           modelXYZ[0],
                                                                           modelXYZ[1],
@@ -1149,7 +1149,7 @@ UserInputModeView::gestureEvent(const GestureEvent& gestureEvent)
                     else {
                         browserTabContent->applyMouseScaling(viewportContent,
                                                              gestureEvent.getStartCenterX(),
-                                                             gestureEvent.getStartCenterX(),
+                                                             gestureEvent.getStartCenterY(),
                                                              0.0f,
                                                              scaleFactor);
                     }
