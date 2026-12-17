@@ -27,6 +27,7 @@
 #include "FloatMatrix.h"
 #include "MathFunctions.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <limits>
@@ -623,6 +624,23 @@ namespace
                 mymin = -mymax; //use 32767 to -32767, rather than trying to fencepost the exact 0 out of existence
             } else { //unsigned
                 mymax = mylimits::max() - 1; //use an even number of steps so symmetric range can still have an exact zero
+            }
+            //32-bit and larger signed integers with a range that includes zero: use a symmetric encoding
+            //with an offset of exactly zero, so that zero is encoded as 0 and decodes to exactly 0 in every
+            //reader.  The fixup below cannot guarantee that for these types because nifti-1 stores the offset
+            //as float32 while the decoding math is done in double (e.g. -3 to 7 written as INT32 read back
+            //zero as ~4.7e-10, even in Workbench).  This costs at most 1 bit of a 31-bit range.
+            if (mylimits::is_integer && mylimits::is_signed && sizeof(T) >= 4 && minval <= 0.0 && maxval >= 0.0)
+            {
+                const double maxabs = std::max(std::fabs(minval), std::fabs(maxval));
+                if (maxabs > 0.0)
+                {
+                    float floatMult = float(maxabs / mymax); //float to match nifti-1 storage
+                    if (double(floatMult) * mymax < maxabs) floatMult = std::nextafter(floatMult, INFINITY); //don't let float rounding clip the extremes
+                    mult = floatMult;
+                    offset = 0.0;
+                    return;
+                }
             }
             mult = (maxval - minval) / (mymax - ((long double)mymin)); //WARNING: signed integer can't encode the difference between its min and max
             offset = minval - mymin * mult; //offset is added after multiplying the encoded value by mult
