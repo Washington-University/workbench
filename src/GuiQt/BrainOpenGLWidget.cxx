@@ -2866,19 +2866,22 @@ BrainOpenGLWidget::receiveEvent(Event* event)
                                 int captureHeight = outputImageHeight;
                                 if ((captureWidth != captureRegionWidth)
                                     || (captureHeight != captureRegionHeight)) {
-                                    const float outputAspectRatio = (outputImageHeight / outputImageWidth);
-                                    const float captureRegionAspectRatio = (captureRegionHeight / captureRegionWidth);
-                                    if (captureRegionAspectRatio > outputAspectRatio) {
-                                        const float ratio = outputImageHeight / captureRegionHeight;
-                                        captureWidth  = outputImageWidth * ratio;
-                                        captureHeight = outputImageHeight;
-                                    }
-                                    else {
-                                        const float ratio = outputImageWidth / captureRegionWidth;
-                                        captureHeight = outputImageHeight * ratio;
-                                        captureWidth  = outputImageWidth;
-                                        
-                                    }
+                                    /*
+                                     * Capture the region at its own aspect ratio, scaled to
+                                     * fit within the movie's frame (padding is added below by
+                                     * scaleToSizeWithPadding()).  Use floating point since
+                                     * all sizes are integers (integer division made the ratios
+                                     * 0 or 1, e.g. a capture height of zero).
+                                     */
+                                    const double scaleX(static_cast<double>(outputImageWidth)
+                                                        / static_cast<double>(captureRegionWidth));
+                                    const double scaleY(static_cast<double>(outputImageHeight)
+                                                        / static_cast<double>(captureRegionHeight));
+                                    const double scale(std::min(scaleX, scaleY));
+                                    captureWidth  = std::max(1, static_cast<int>(std::round(captureRegionWidth  * scale)));
+                                    captureHeight = std::max(1, static_cast<int>(std::round(captureRegionHeight * scale)));
+                                    captureWidth  = std::min(captureWidth,  outputImageWidth);
+                                    captureHeight = std::min(captureHeight, outputImageHeight);
                                     adjustImageSizeFlag = true;
                                 }
                                 
