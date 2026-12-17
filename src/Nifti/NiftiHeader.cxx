@@ -1167,7 +1167,13 @@ void NiftiHeader::prepareHeader(nifti_1_header& header) const
         //we are const, so have to reimplement...
         int spaceUnit = XYZT_TO_SPACE(header.xyzt_units);
         header.xyzt_units = SPACE_TIME_TO_XYZT(spaceUnit, NIFTI_UNITS_SEC);
-        header.pixdim[4] = 1.0f; //don't carry garbage over if we are resetting due to bad units
+        //getTimeStep() treats unknown time units as seconds and uses pixdim[4] as is,
+        //so keep a valid pixdim[4] (e.g. nibabel writes unknown time units with a real TR)
+        //and only replace a value that cannot be a time step
+        if (!(std::isfinite(header.pixdim[4]) && header.pixdim[4] > 0.0))
+        {
+            header.pixdim[4] = 1.0f; //don't carry garbage over if we are resetting due to bad units
+        }
     }
 }
 
@@ -1187,6 +1193,12 @@ void NiftiHeader::prepareHeader(nifti_2_header& header) const
         //we are const, so have to reimplement...
         int spaceUnit = XYZT_TO_SPACE(header.xyzt_units);
         header.xyzt_units = SPACE_TIME_TO_XYZT(spaceUnit, NIFTI_UNITS_SEC);
-        header.pixdim[4] = 1.0f; //don't carry garbage over if we are resetting due to bad units
+        //getTimeStep() treats unknown time units as seconds and uses pixdim[4] as is,
+        //so keep a valid pixdim[4] (e.g. nibabel writes unknown time units with a real TR)
+        //and only replace a value that cannot be a time step
+        if (!(std::isfinite(header.pixdim[4]) && header.pixdim[4] > 0.0))
+        {
+            header.pixdim[4] = 1.0f; //don't carry garbage over if we are resetting due to bad units
+        }
     }
 }
