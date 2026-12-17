@@ -1236,7 +1236,16 @@ UserInputModeView::updateGraphicsForWindowAndTab(const int32_t browserWindowInde
     
     if (yokedFlag) {
         EventManager::get()->sendEvent(EventGraphicsPaintSoonAllWindows().getPointer());
-        EventManager::get()->sendEvent(EventUpdateYokedWindows(brainYokingGroup,
+        /*
+         * Include the window that issued the event so that its toolbar is not
+         * updated.  BrainBrowserWindowToolBar updates the toolbar (a full
+         * updateToolBar()) and graphics of every OTHER window using the yoking
+         * group.  Without the window index (it was -1), the issuing window
+         * also rebuilt its toolbar for every mouse movement while dragging
+         * (when not yoked, a drag never updates the issuing window's toolbar).
+         */
+        EventManager::get()->sendEvent(EventUpdateYokedWindows(browserWindowIndex,
+                                                               brainYokingGroup,
                                                                chartYokingGroup).getPointer());
     }
     else {
