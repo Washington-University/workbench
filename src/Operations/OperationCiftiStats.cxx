@@ -19,6 +19,7 @@
 /*LICENSE_END*/
 
 #include "OperationCiftiStats.h"
+#include "FloatOutputFormat.h"
 #include "OperationException.h"
 
 #include "CiftiFile.h"
@@ -220,7 +221,7 @@ void OperationCiftiStats::useParameters(OperationParameters* myParams, ProgressO
                 result = percentile(colScratch, percent, roiData);
             }
             stringstream resultsstr;
-            resultsstr << setprecision(7) << result;
+            resultsstr << floatToShortestText(result); //was setprecision(7), which does not identify the float exactly
             cout << resultsstr.str() << endl;
         } else {
             for (int64_t j = 0; j < numRois; ++j)
@@ -235,7 +236,7 @@ void OperationCiftiStats::useParameters(OperationParameters* myParams, ProgressO
                     result = percentile(colScratch, percent, roiData);
                 }
                 stringstream resultsstr;
-                resultsstr << setprecision(7) << result;
+                resultsstr << floatToShortestText(result); //was setprecision(7), which does not identify the float exactly
                 if (j != 0) cout << "\t";
                 cout << resultsstr.str();
             }

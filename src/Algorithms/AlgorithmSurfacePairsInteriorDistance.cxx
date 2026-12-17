@@ -19,6 +19,7 @@
 /*LICENSE_END*/
 
 #include "AlgorithmSurfacePairsInteriorDistance.h"
+#include "FloatOutputFormat.h"
 #include "AlgorithmException.h"
 
 #include "AlgorithmCiftiCreateDenseTimeseries.h"
@@ -170,7 +171,7 @@ void AlgorithmSurfacePairsInteriorDistance::useParameters(OperationParameters* m
     AlgorithmSurfacePairsInteriorDistance(myProgObj, mySurf, pairs, myIO.getHeader().getVolumeSpace(), distsOut, myMetricOut, failVal, numNeigh, offset, countingSpace, pathsOut, pathValues);//executes the algorithm
     for (auto dist : distsOut)
     {
-        outText << dist << endl;
+        outText << floatToShortestText(dist) << endl; //default stream precision is 6 significant digits
     }
 }
 

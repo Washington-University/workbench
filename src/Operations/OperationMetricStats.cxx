@@ -19,6 +19,7 @@
 /*LICENSE_END*/
 
 #include "OperationMetricStats.h"
+#include "FloatOutputFormat.h"
 #include "OperationException.h"
 
 #include "MetricFile.h"
@@ -201,7 +202,7 @@ void OperationMetricStats::useParameters(OperationParameters* myParams, Progress
                 result = percentile(input->getValuePointerForColumn(i), numNodes, percent, roiData);
             }
             stringstream resultsstr;
-            resultsstr << setprecision(7) << result;
+            resultsstr << floatToShortestText(result); //was setprecision(7), which does not identify the float exactly
             cout << resultsstr.str();
         } else {
             for (int j = 0; j < numRoiCols; ++j)
@@ -217,7 +218,7 @@ void OperationMetricStats::useParameters(OperationParameters* myParams, Progress
                     result = percentile(input->getValuePointerForColumn(i), numNodes, percent, roiData);
                 }
                 stringstream resultsstr;
-                resultsstr << setprecision(7) << result;
+                resultsstr << floatToShortestText(result); //was setprecision(7), which does not identify the float exactly
                 if (j != 0) cout << "\t";
                 cout << resultsstr.str();
             }
