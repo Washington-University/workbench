@@ -2434,9 +2434,15 @@ BrainOpenGLWidget::performProjection(const int x,
 void 
 BrainOpenGLWidget::mouseMoveEvent(QMouseEvent* me)
 {
-    WuQMacroManager::instance()->addMouseEventToRecording(this,
-                                                          "Mouse Move in Window" + AString::number(this->windowIndex + 1),
-                                                          me);
+    /*
+     * Mouse move events are very frequent, so only create the
+     * descriptive name when a macro may be recording
+     */
+    if (WuQMacroManager::instance()->getMode() != WuQMacroModeEnum::OFF) {
+        WuQMacroManager::instance()->addMouseEventToRecording(this,
+                                                              "Mouse Move in Window" + AString::number(this->windowIndex + 1),
+                                                              me);
+    }
     
     /*
      * Tooltip will remain displayed for several seconds.
