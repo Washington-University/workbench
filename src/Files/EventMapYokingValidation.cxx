@@ -417,7 +417,7 @@ m_tabIndex(tabIndex)
                           + " slices in tab "
                           + AString::number(tabIndex + 1)
                           + " file: "
-                          + caretMapFile->getFileNameNoPath());
+                          + m_histologySlicesFile->getFileNameNoPath());
     }
     else if (m_mediaFile != NULL) {
         m_numberOfMaps = m_mediaFile->getNumberOfFrames();
