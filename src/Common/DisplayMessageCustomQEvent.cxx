@@ -24,12 +24,28 @@
 #undef __DISPLAY_MESSAGE_CUSTOM_Q_EVENT_DECLARE__
 
 #include <QCoreApplication>
+#include <QMutex>
+#include <QMutexLocker>
 
 #include "ApplicationInformation.h"
 #include "CaretAssert.h"
 #include "CaretLogger.h"
 
 using namespace caret;
+
+namespace {
+    /**
+     * Messages may be sent from any thread (that is the purpose of this
+     * class) while windows add/remove themselves as receivers in the GUI
+     * thread, so access to the set of receivers must be synchronized.
+     * @return Mutex for the set of message receivers.
+     */
+    QMutex& getReceiversMutex()
+    {
+        static QMutex receiversMutex;
+        return receiversMutex;
+    }
+}
     
 /**
  * \class caret::DisplayMessageCustomQEvent 
@@ -93,6 +109,12 @@ void
 DisplayMessageCustomQEvent::sendMessageEvent(const QString& message,
                                              const MessageType messageType)
 {
+    /*
+     * Hold the lock while posting so that a receiver cannot be removed
+     * (and then destroyed) between finding it and posting to it.
+     * Qt deletes pending posted events when the receiver is destroyed.
+     */
+    QMutexLocker locker(&getReceiversMutex());
     if (s_messageReceiverWidgets.empty()) {
         /*
          * Must be running wb_command OR
@@ -135,6 +157,7 @@ void
 DisplayMessageCustomQEvent::addMessageReceiverWidget(QObject* widget)
 {
     CaretAssert(widget);
+    QMutexLocker locker(&getReceiversMutex());
     s_messageReceiverWidgets.insert(widget);
 }
 
@@ -148,6 +171,7 @@ void
 DisplayMessageCustomQEvent::removeMessageReceiverWidget(QObject* widget)
 {
     CaretAssert(widget);
+    QMutexLocker locker(&getReceiversMutex());
     s_messageReceiverWidgets.erase(widget);
 }
 
@@ -158,11 +182,16 @@ DisplayMessageCustomQEvent::removeMessageReceiverWidget(QObject* widget)
 QEvent::Type
 DisplayMessageCustomQEvent::getMyEventType()
 {
-    if (s_myEventType == QEvent::None) {
-        /*
-         * Using QEvent::registerEventType() ensures that a valid
-         * event type >= QEvent::User is generated.
-         */
+    /*
+     * A function-local static is initialized exactly once, in a thread-safe
+     * manner (C++11).  Previously, a static member was lazily initialized
+     * without synchronization, so two threads could register two different
+     * event types and messages would be silently ignored by the receiver.
+     *
+     * QEvent::registerEventType() ensures that a valid
+     * event type >= QEvent::User is generated.
+     */
+    static const QEvent::Type myEventType = []() {
         const int intEventType(QEvent::registerEventType());
         if (intEventType < static_cast<int>(QEvent::User)) {
             const AString message("Failed to create valid event type that is "
@@ -170,13 +199,12 @@ DisplayMessageCustomQEvent::getMyEventType()
                                   + AString::number(intEventType));
             CaretLogSevere(message);
             CaretAssertMessage(0, message);
+            return QEvent::None;
         }
-        else {
-            s_myEventType = static_cast<QEvent::Type>(intEventType);
-        }
-    }
+        return static_cast<QEvent::Type>(intEventType);
+    }();
     
-    return s_myEventType;
+    return myEventType;
 }
 
 
