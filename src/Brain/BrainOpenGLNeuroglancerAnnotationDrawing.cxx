@@ -391,7 +391,31 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations(const DrawType draw
             break;
     }
     
-    const std::set<uint64_t> uniqueIdsForDebugging(NeuroglancerAnnotationFileImporter::getAnnotionsUniqueIDsForDebugging());
+    /*
+     * Evaluate the developer flag once, not for each annotation
+     */
+    const bool drawOnlyDebugAnnotationsFlag(DeveloperFlagsEnum::isFlag(DeveloperFlagsEnum::DEVELOPER_FLAG_NEUROGLANCER_ANNOTATIONS));
+    std::set<uint64_t> uniqueIdsForDebugging;
+    if (drawOnlyDebugAnnotationsFlag) {
+        uniqueIdsForDebugging = NeuroglancerAnnotationFileImporter::getAnnotionsUniqueIDsForDebugging();
+    }
+    
+    /*
+     * For histology, the slice's stereotaxic plane is used to quickly reject
+     * annotations that are not near the slice (see comment in loop)
+     */
+    const Plane* histologyStereotaxicPlane(NULL);
+    if (drawType == DrawType::HISTOLOGY) {
+        CaretAssert(histologySlice);
+        histologyStereotaxicPlane = &histologySlice->getStereotaxicPlane();
+        if ( ! histologyStereotaxicPlane->isValidPlane()) {
+            /*
+             * HistologySlice::projectStereotaxicXyzToSlice() fails
+             * for an invalid plane so no annotations would be drawn
+             */
+            histologyStereotaxicPlane = NULL;
+        }
+    }
 
     /*
      * Octagons are much slower than drawing points (about 10 times slower)
@@ -450,7 +474,7 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations(const DrawType draw
                 continue;
             }
             
-            if (DeveloperFlagsEnum::isFlag(DeveloperFlagsEnum::DEVELOPER_FLAG_NEUROGLANCER_ANNOTATIONS)) {
+            if (drawOnlyDebugAnnotationsFlag) {
                 const uint64_t id(neuroAnn->getUniqueID());
                 if (uniqueIdsForDebugging.find(id) == uniqueIdsForDebugging.end()) {
                     continue;
@@ -464,21 +488,6 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations(const DrawType draw
                 rgbaAnn[2],
                 rgbaAnn[3]
             };
-            
-            static bool firstTimeFlag(false);
-            if (firstTimeFlag) {
-                firstTimeFlag = false;
-                std::set<RgbaUnsignedByte> allRGBA;
-                const uint32_t divisor(10);
-                for (int32_t i = 0; i < 255; i++) {
-                    const RgbaUnsignedByte rgba(i, 0, 0, 255);
-                    RgbaUnsignedByte rgbaTwo(rgba.getScaledRgba(divisor));
-                    
-                    allRGBA.insert(rgbaTwo);
-                    std::cout << "i=" << i << ": " << rgba.toString() << " -> " << rgbaTwo.toString() << std::endl;
-                }
-                std::cout << "Remapped to count=" << allRGBA.size() << std::endl;
-            }
             
             Vector3D xyz(neuroAnn->getIJK());
             const bool useIjkAsXyzFlag(true);
@@ -511,6 +520,22 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations(const DrawType draw
                 case DrawType::HISTOLOGY:
                 {
                     CaretAssert(histologySlice);
+                    if (histologyStereotaxicPlane == NULL) {
+                        break;
+                    }
+                    /*
+                     * Quick rejection: projectStereotaxicXyzToSlice() below
+                     * also converts to plane coordinates, which may apply a
+                     * non-linear transform and is expensive.  Nearly all
+                     * annotations are not within the slice's thickness, so
+                     * first test the distance to the slice's stereotaxic plane
+                     * using the same projection that projectStereotaxicXyzToSlice()
+                     * uses to compute its distance (so results are identical).
+                     */
+                    const Vector3D xyzProjectedToPlane(histologyStereotaxicPlane->projectPointToPlane(xyz));
+                    if ((xyz - xyzProjectedToPlane).length() >= halfSliceThickness) {
+                        break;
+                    }
                     Vector3D xyzOnSlice;
                     /*
                      * Need to convert stereotaxic to 'histology plane' XYZ
