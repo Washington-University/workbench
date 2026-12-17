@@ -633,6 +633,25 @@ CiftiMappableDataFile::isMappableToSurfaceStructure(const StructureEnum::Enum st
 }
 
 /**
+ * Is this file able to map to ANY of the given structures?
+ * CIFTI files may map to many structures so test each structure.
+ *
+ * @param structures
+ *   Structures for testing mappability status.
+ * @return True if this file is able to map to any of the structures.
+ */
+bool
+CiftiMappableDataFile::isMappableToAnySurfaceStructure(const std::vector<StructureEnum::Enum>& structures) const
+{
+    for (const StructureEnum::Enum structure : structures) {
+        if (isMappableToSurfaceStructure(structure)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
  * @return Metadata for the file.
  */
 GiftiMetaData*

@@ -23,6 +23,7 @@
 #include "CaretMappableDataFile.h"
 #undef __CARET_MAPPABLE_DATA_FILE_DECLARE__
 
+#include <algorithm>
 #include <limits>
 
 #include "ApplicationInformation.h"
@@ -158,6 +159,33 @@ CaretMappableDataFile::isMappableToSurfaceStructure(const StructureEnum::Enum st
     }
     
     return false;
+}
+
+/**
+ * Is this file able to map to ANY of the given structures?  The result is
+ * the same as calling isMappableToSurfaceStructure() for each structure,
+ * but subclasses may implement it faster.  This default implementation is
+ * consistent with this class' isMappableToSurfaceStructure() and avoids a
+ * virtual call for each structure (the whole brain overlays include more
+ * than 500 structures since the 'generic' structures were added).
+ *
+ * @param structures
+ *   Structures for testing mappability status.
+ * @return True if this file is able to map to any of the structures.
+ */
+bool
+CaretMappableDataFile::isMappableToAnySurfaceStructure(const std::vector<StructureEnum::Enum>& structures) const
+{
+    if (structures.empty()) {
+        return false;
+    }
+    const StructureEnum::Enum myStructure(getStructure());
+    if (myStructure == StructureEnum::ALL) {
+        return true;
+    }
+    return (std::find(structures.begin(),
+                      structures.end(),
+                      myStructure) != structures.end());
 }
 
 // note: method is documented in header file
