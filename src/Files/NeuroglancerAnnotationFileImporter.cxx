@@ -1344,15 +1344,28 @@ NeuroglancerAnnotationFileImporter::readAnnotationFromDataStream(QFile* file,
         }
     }
 
+    /*
+     * QDataStream returns zeros (and sets its status) when reading
+     * past the end of the data, so detect truncated data here instead
+     * of silently creating annotations with zero coordinates/properties.
+     */
+    if (dataStream.status() != QDataStream::Ok) {
+        throw DataFileException("Neuroglancer annotation data is truncated or unreadable "
+                                "for annotation ID="
+                                + AString::number(annotationID));
+    }
+
     QByteArray extraBytes;
     if (file != NULL) {
         CaretAssert(numberOfBytesRead == file->pos());
-        
+
         /*
          * After reading the annotation, the file position must be at
          * a 4-byte offset (see comment at beginning of this function).
+         * Number of padding bytes is the amount needed to reach the next
+         * multiple of 4 (NOT the remainder itself).
          */
-        const int64_t bytesToSkip(file->pos() % 4);
+        const int64_t bytesToSkip((4 - (file->pos() % 4)) % 4);
         CaretAssert((bytesToSkip >= 0)
                     && (bytesToSkip <= 3));
         /*
@@ -1375,7 +1388,10 @@ NeuroglancerAnnotationFileImporter::readAnnotationFromDataStream(QFile* file,
         }
     }
     else {
-        const int64_t bytesToSkip(numberOfBytesRead % 4);
+        /*
+         * Padding is the number of bytes needed to reach the next multiple of 4
+         */
+        const int64_t bytesToSkip((4 - (numberOfBytesRead % 4)) % 4);
         for (int64_t i = 0; i < bytesToSkip; i++) {
             if (dataStream.atEnd()) {
                 break;
@@ -1725,6 +1741,11 @@ NeuroglancerAnnotationFileImporter::readNeuroglancerAnnotationShardedFiles(const
         for (int64_t i = 0; i < numEntries; i++) {
             quint64 startOffset, endOffset; /* cannot use uint64_t on Linux */
             dataStream >> startOffset >> endOffset;
+            if ((dataStream.status() != QDataStream::Ok)
+                || (endOffset < startOffset)) {
+                throw DataFileException("Shard index is truncated or invalid in "
+                                        + shardFileName);
+            }
             startOffset += shardIndexEnd;
             endOffset   += shardIndexEnd;
             const uint64_t minishardLength(endOffset - startOffset);
