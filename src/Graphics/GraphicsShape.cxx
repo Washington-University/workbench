@@ -663,6 +663,7 @@ GraphicsShape::drawCircleFilled(const float xyz[3],
     if (xyz != NULL) {
         glTranslatef(xyz[0], xyz[1], xyz[2]);
     }
+    updateModelMatrixToFaceViewer();
     glScalef(diameter, diameter, 1.0f);
     GraphicsEngineDataOpenGL::draw(circlePrimitive);
     glPopMatrix();
