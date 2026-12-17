@@ -111,6 +111,9 @@ namespace caret {
         
         void updateGraphics(const BrainOpenGLViewportContent* viewportContent);
         
+        void updateGraphicsForWindowAndTab(const int32_t browserWindowIndex,
+                                           const BrowserTabContent* browserTabContent);
+        
         VOLUME_MPR_CURSOR_MODE getVolumeMprMouseMode(const MouseEvent& mouseEvent);
         
         void processModelViewIdentification(BrainOpenGLViewportContent* viewportContent,
