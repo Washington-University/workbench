@@ -1631,19 +1631,29 @@ NeuroglancerAnnotationFileImporter::readNeuroglancerAnnotationShardedFiles(const
      * <shard>.shard file, where <shard> is the lowercase base-16 shard number
      * zero padded to ceil(shard_bits/4) digits.
      */
-    const int32_t numShardFiles(std::exp2(shardingInfo.m_shardBits));
+    if ((shardingInfo.m_shardBits < 0)
+        || (shardingInfo.m_shardBits > 30)) {
+        throw DataFileException("Invalid shard_bits="
+                                + AString::number(shardingInfo.m_shardBits));
+    }
+    const int32_t numShardFiles(1 << shardingInfo.m_shardBits);
     if (m_debugFlag) std::cout << "Num shard files: " << numShardFiles << std::endl;
-    const int32_t numDigitsInFileName(std::ceil(shardingInfo.m_shardBits / 4));
+    /*
+     * ceil(shard_bits / 4) using integer math (shard_bits / 4 is an
+     * integer division so std::ceil() of it does not round up)
+     */
+    const int32_t numDigitsInFileName((shardingInfo.m_shardBits + 3) / 4);
     if (m_debugFlag) std::cout << "   Num digits in filename: " << numDigitsInFileName << std::endl;
 
     std::vector<AString> allShardFileNames;
     for (int32_t iFile = 0; iFile < numShardFiles; iFile++) {
         /*
          * Create filename from number with zero padding at beginning of filename
-         * Filenames are in form "#.shard" where "#" is one or more digits
+         * Filenames are in form "#.shard" where "#" is the LOWERCASE HEXADECIMAL
+         * shard number (per the Neuroglancer sharded format specification)
          * with leading zeros.
          */
-        const AString filenameNumber(AString::number(iFile).rightJustified(numDigitsInFileName, '0'));
+        const AString filenameNumber(AString::number(iFile, 16).toLower().rightJustified(numDigitsInFileName, '0'));
         const AString filenameOnly(filenameNumber + ".shard");
         const AString pathAndName(shardingDataDirectoryName
                                   + QDir::separator()
