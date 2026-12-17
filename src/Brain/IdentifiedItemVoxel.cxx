@@ -117,7 +117,7 @@ IdentifiedItemVoxel::initializeMembers()
     m_xyz[2]       = 0.0;
     m_symbolRGB[0] = 0;
     m_symbolRGB[1] = 0;
-    m_symbolRGB[1] = 0;
+    m_symbolRGB[2] = 0;
     m_symbolSize   = 0.0;
     m_identificationSymbolSizeType = IdentificationSymbolSizeTypeEnum::MILLIMETERS;
 
