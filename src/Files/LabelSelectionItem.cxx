@@ -447,9 +447,11 @@ LabelSelectionItem::setCheckStateFromChildren()
                 break;
         }
         
-        if (partiallyCheckedFlag) {
-            break;
-        }
+        /*
+         * Do NOT stop at the first partially checked child.  This loop also
+         * updates the check state of each child's subtree (recursion above),
+         * so stopping early leaves the remaining children with stale states.
+         */
     }
     
     Qt::CheckState childrenCheckState(Qt::Unchecked);
