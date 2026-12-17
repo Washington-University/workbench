@@ -194,7 +194,18 @@ NeuroglancerPropertyInfo::addToDataFileContentInformation(DataFileContentInforma
 bool
 NeuroglancerPropertyInfo::isLabelAtIndexEnabled(const int32_t labelIndex) const
 {
-    return (m_labelGroup->getLabelWithValue(labelIndex)->checkState() == Qt::Checked);
+    if (m_labelGroup == NULL) {
+        return true;
+    }
+    /*
+     * A value may not be in the file's enum values (no label exists for
+     * it).  There is no checkbox for such a value so it is "enabled".
+     */
+    const FeatureLabel* label(m_labelGroup->getLabelWithValue(labelIndex));
+    if (label == NULL) {
+        return true;
+    }
+    return (label->checkState() == Qt::Checked);
 }
 
 /**

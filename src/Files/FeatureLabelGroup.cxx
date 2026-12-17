@@ -159,6 +159,27 @@ FeatureLabelGroup::setAllLabelsDisplayed(const bool displayStatus)
 }
 
 /**
+ * Get the values of all labels that are NOT checked (not displayed).
+ * Labels anywhere in the hierarchy are included since all labels are
+ * registered in the value-to-label map.
+ *
+ * @param disabledValuesOut
+ *    Output containing values of labels that are not checked.
+ */
+void
+FeatureLabelGroup::getDisabledLabelValues(std::unordered_set<int32_t>& disabledValuesOut) const
+{
+    disabledValuesOut.clear();
+    for (const auto& valueAndLabel : m_valueToLabelMap) {
+        const FeatureLabel* label(valueAndLabel.second);
+        if ((label != NULL)
+            && (label->checkState() != Qt::Checked)) {
+            disabledValuesOut.insert(valueAndLabel.first);
+        }
+    }
+}
+
+/**
  * Save information specific to this type of model to the scene.
  *
  * @param sceneAttributes

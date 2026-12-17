@@ -24,6 +24,7 @@
 
 #include <map>
 #include <memory>
+#include <unordered_set>
 
 #include "FeatureBase.h"
 #include "SceneableInterface.h"
@@ -53,6 +54,8 @@ namespace caret {
         const FeatureLabel* getLabelWithValue(const int32_t value) const;
         
         void setAllLabelsDisplayed(const bool displayStatus);
+        
+        void getDisabledLabelValues(std::unordered_set<int32_t>& disabledValuesOut) const;
         
         int32_t getValueForLabel(const AString& labelName) const;
         

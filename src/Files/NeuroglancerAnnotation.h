@@ -24,6 +24,9 @@
 
 #include <cstdint>
 #include <memory>
+#include <unordered_set>
+#include <utility>
+#include <vector>
 
 #include "RgbaUnsignedByte.h"
 #include "Vector3D.h"
@@ -84,7 +87,7 @@ namespace caret {
         
         void setDisplayed(const bool status);
         
-        void updateDisplayedStatus(const std::vector<const NeuroglancerPropertyInfo*>& allPropertyInfos);
+        void updateDisplayedStatus(const std::vector<std::pair<int32_t, std::unordered_set<int32_t>>>& disabledLabelValuesForProperties);
         
         // ADD_NEW_METHODS_HERE
 
