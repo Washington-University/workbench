@@ -165,6 +165,24 @@ NeuroglancerAnnotationFile::clear()
 {
     CaretDataFile::clear();
     m_fileMetaData->clear();
+
+    /*
+     * readFile() calls clear() before reading, including when the file is
+     * reloaded (File > Reload reads into the same instance).  So all data
+     * from a previous read MUST be removed.  Otherwise annotations and label
+     * groups are duplicated, and the indices of the newly read properties
+     * exceed the number of property values in each annotation.
+     *
+     * Note: the label groups are owned by the label tree model (appendRow()),
+     * property infos only point to them.
+     */
+    m_selectedColorProperty = NULL;
+    m_annotationColoringValidFlag = false;
+    m_annotations.clear();
+    m_propertyInfos.clear();
+    m_labelTreeModel.reset(new FeatureLabelGroupTree());
+    m_labelTreeModelSortedFlag = false;
+
     initializeIjkToXyzTransformationMatrix();
 }
 
