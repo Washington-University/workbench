@@ -2183,72 +2183,69 @@ BrainBrowserWindowToolBar::updateToolBar()
     
     
     /*
-     * Need to turn off display of all widgets, 
-     * otherwise, the toolbar width may be overly
-     * expanded with empty space as other widgets
-     * are turned on and off.
+     * Set the visibility of the toolbar's widgets.
+     *
+     * Widgets that become hidden are hidden BEFORE widgets that become
+     * visible are shown, otherwise, the toolbar width may be overly
+     * expanded with empty space as other widgets are turned on and off.
+     * Widgets whose visibility does not change are not touched.
+     *
+     * Previously, ALL widgets were hidden, the components were updated,
+     * all widgets were shown again, and the components were updated a
+     * second time.  Since updateToolBar() runs for most user-interface
+     * updates (and for dragging in yoked tabs), the hide/show of every
+     * widget caused unnecessary show/hide events and layout recalculation.
+     * The first update of the components did nothing useful since the
+     * component update functions return immediately for hidden widgets
+     * (except histology and image, which were then updated twice).
      */
-    this->modeWidget->setVisible(false);
-    this->viewWidget->setVisible(false);
-    this->orientationWidget->setVisible(false);
-    this->wholeBrainSurfaceOptionsWidget->setVisible(false);
-    this->singleSurfaceSelectionWidget->setVisible(false);
-    this->surfaceMontageSelectionWidget->setVisible(false);
-    this->chartTypeWidget->setVisible(false);
-    this->chartTypeTwoWidget->setVisible(false);
-    this->chartAxesWidget->setVisible(false);
-    this->chartAttributesWidget->setVisible(false);
-    this->chartTwoOrientationWidget->setVisible(false);
-    this->chartTwoAttributesWidget->setVisible(false);
-    this->chartTwoOrientedAxesWidget->setVisible(false);
-    this->volumeIndicesWidget->setVisible(false);
-    this->volumePlaneWidget->setVisible(false);
-    this->volumeMontageWidget->setVisible(false);
-    this->volumeMprWidget->setVisible(false);
-    this->tabMiscWidget->setVisible(false);
-    
-    this->annotateModeWidget->setVisible(false);
-    this->bordersModeWidget->setVisible(false);
-    this->fociModeWidget->setVisible(false);
-    this->imageModeWidget->setVisible(false);
-    this->samplesModeWidget->setVisible(false);
-    this->tileModeWidget->setVisible(false);
-    this->volumeModeWidget->setVisible(false);
-
-    updateToolBarComponents(browserTabContent);
-    
-    this->annotateModeWidget->setVisible(showAnnotateModeWidget);
-    this->bordersModeWidget->setVisible(showBorderModeWidget);
-    this->fociModeWidget->setVisible(showFociModeWidget);
-    this->imageModeWidget->setVisible(showImageModeWidget);
-    this->samplesModeWidget->setVisible(showSamplesModeWidget);
-    this->tileModeWidget->setVisible(showTileModeWidget);
-    this->volumeModeWidget->setVisible(showVolumeModeWidget);
-    
-    this->modeWidget->setVisible(showModeWidget);
-    this->viewWidget->setVisible(showViewWidget);
-    this->orientationWidget->setVisible(showOrientationWidget);
-    this->wholeBrainSurfaceOptionsWidget->setVisible(showWholeBrainSurfaceOptionsWidget);
-    this->singleSurfaceSelectionWidget->setVisible(showSingleSurfaceOptionsWidget);
-    this->surfaceMontageSelectionWidget->setVisible(showSurfaceMontageOptionsWidget);
-    this->chartTypeWidget->setVisible(showChartOneTypeWidget);
-    this->chartTypeTwoWidget->setVisible(showChartTwoTypeWidget);
-    this->chartAxesWidget->setVisible(showChartOneAxesWidget);
-    this->chartAttributesWidget->setVisible(showChartOneAttributesWidget);
-    this->chartTwoOrientationWidget->setVisible(showChartTwoOrientationWidget);
-    this->chartTwoAttributesWidget->setVisible(showChartTwoAttributesWidget);
-    this->chartTwoOrientedAxesWidget->setVisible(showChartTwoAxesWidget);
-    this->histologyWidget->setVisible(showHistologyWidget);
-    this->imageWidget->setVisible(showImageWidget);
-    this->volumeIndicesWidget->setVisible(showVolumeIndicesWidget);
-    this->volumePlaneWidget->setVisible(showVolumePlaneWidget);
-    this->volumeMontageWidget->setVisible(showVolumeMontageWidget);
     const bool allowVolumeMprWidgetFlag(false);
-    if (allowVolumeMprWidgetFlag) {
-        this->volumeMprWidget->setVisible(showVolumeMprWidget);
+    const std::vector<std::pair<QWidget*, bool>> widgetsVisibility {
+        { this->modeWidget, showModeWidget },
+        { this->viewWidget, showViewWidget },
+        { this->orientationWidget, showOrientationWidget },
+        { this->wholeBrainSurfaceOptionsWidget, showWholeBrainSurfaceOptionsWidget },
+        { this->singleSurfaceSelectionWidget, showSingleSurfaceOptionsWidget },
+        { this->surfaceMontageSelectionWidget, showSurfaceMontageOptionsWidget },
+        { this->chartTypeWidget, showChartOneTypeWidget },
+        { this->chartTypeTwoWidget, showChartTwoTypeWidget },
+        { this->chartAxesWidget, showChartOneAxesWidget },
+        { this->chartAttributesWidget, showChartOneAttributesWidget },
+        { this->chartTwoOrientationWidget, showChartTwoOrientationWidget },
+        { this->chartTwoAttributesWidget, showChartTwoAttributesWidget },
+        { this->chartTwoOrientedAxesWidget, showChartTwoAxesWidget },
+        { this->histologyWidget, showHistologyWidget },
+        { this->imageWidget, showImageWidget },
+        { this->volumeIndicesWidget, showVolumeIndicesWidget },
+        { this->volumePlaneWidget, showVolumePlaneWidget },
+        { this->volumeMontageWidget, showVolumeMontageWidget },
+        { this->volumeMprWidget, (allowVolumeMprWidgetFlag && showVolumeMprWidget) },
+        { this->tabMiscWidget, showTabMiscWidget },
+        { this->annotateModeWidget, showAnnotateModeWidget },
+        { this->bordersModeWidget, showBorderModeWidget },
+        { this->fociModeWidget, showFociModeWidget },
+        { this->imageModeWidget, showImageModeWidget },
+        { this->samplesModeWidget, showSamplesModeWidget },
+        { this->tileModeWidget, showTileModeWidget },
+        { this->volumeModeWidget, showVolumeModeWidget }
+    };
+    for (const auto& widgetAndVisibility : widgetsVisibility) {
+        if (( ! widgetAndVisibility.second)
+            && ( ! widgetAndVisibility.first->isHidden())) {
+            widgetAndVisibility.first->setVisible(false);
+        }
     }
-    this->tabMiscWidget->setVisible(showTabMiscWidget);
+    for (const auto& widgetAndVisibility : widgetsVisibility) {
+        if (widgetAndVisibility.second
+            && widgetAndVisibility.first->isHidden()) {
+            widgetAndVisibility.first->setVisible(true);
+        }
+    }
     
+    /*
+     * Update the components after visibility has been set since
+     * the components' update functions skip hidden widgets
+     */
     updateToolBarComponents(browserTabContent);
     
     this->updateAllTabNames();
