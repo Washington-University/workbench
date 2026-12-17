@@ -702,14 +702,30 @@ NeuroglancerAnnotationViewController::labelsModelJumpToFeatureLabelGroupBoxActiv
 void
 NeuroglancerAnnotationViewController::updateLabelWidget()
 {
-    QStandardItemModel* previousSelectedLabelModel(getSelectedFeatureLabelGroupTree());
+    /*
+     * This method is called for every user-interface update.  Only rebuild
+     * when the label model changes (a different file is selected or the file
+     * is reloaded).  Otherwise, expandAll() undoes the user's collapsing of
+     * the hierarchy (Collapse button) and, along with rebuilding the
+     * "jump to" combo box, is slow for large label hierarchies.
+     *
+     * Compare to the tree view's model, not a saved pointer: when a model is
+     * destroyed, the view's model becomes NULL, so a new model allocated at
+     * the same address as a deleted model is still detected as a change.
+     */
+    FeatureLabelGroupTree* labelModel(getSelectedFeatureLabelGroupTree());
+    if (m_labelsTreeView->model() == labelModel) {
+        return;
+    }
+
+    m_labelsTreeView->setModel(labelModel);
     m_labelsModelJumpToFeatureLabelGroupComboBox->clear();
-    
+
     NeuroglancerAnnotationFile* neuroAnnFile(getSelectedFile());
-    if (neuroAnnFile != NULL) {
-        m_labelsTreeView->setModel(getSelectedFeatureLabelGroupTree());
+    if ((neuroAnnFile != NULL)
+        && (labelModel != NULL)) {
         m_labelsTreeView->expandAll();
-        
+
         const std::vector<FeatureLabelGroup*> labelGroups(neuroAnnFile->getLabelGroups());
         for (FeatureLabelGroup* flg : labelGroups) {
             void* dataPointer(reinterpret_cast<void*>(flg));
@@ -717,9 +733,6 @@ NeuroglancerAnnotationViewController::updateLabelWidget()
                                                                   QVariant::fromValue(dataPointer));
         }
         m_labelsModelJumpToFeatureLabelGroupComboBox->model()->sort(0);
-    }
-    
-    if (previousSelectedLabelModel != getSelectedFeatureLabelGroupTree()) {
     }
 }
 
