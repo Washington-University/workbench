@@ -1299,7 +1299,12 @@ NeuroglancerAnnotationFileImporter::readAnnotationFromDataStream(QFile* file,
             }
         }
         else {
-            int32_t labelIndex(-1);
+            /*
+             * Enum values may be negative (signed integer types),
+             * so use a flag instead of a negative value for "invalid"
+             */
+            int32_t labelIndex(0);
+            bool labelIndexValidFlag(false);
             switch (propertyType) {
                 case FeaturePropertyDataTypeEnum::INVALID:
                     break;
@@ -1307,17 +1312,21 @@ NeuroglancerAnnotationFileImporter::readAnnotationFromDataStream(QFile* file,
                     break;
                 case FeaturePropertyDataTypeEnum::UNSIGNED_INTEGER:
                     neuroAnnPropertyIntValue = static_cast<int32_t>(propertyValue.toUInt());
+                    labelIndex = neuroAnnPropertyIntValue;
+                    labelIndexValidFlag = true;
                     break;
                 case FeaturePropertyDataTypeEnum::INTEGER:
                     neuroAnnPropertyIntValue = propertyValue.toInt();
+                    labelIndex = neuroAnnPropertyIntValue;
+                    labelIndexValidFlag = true;
                     break;
                 case FeaturePropertyDataTypeEnum::FLOAT:
                     break;
                 case FeaturePropertyDataTypeEnum::LABEL:
                     break;
             }
-            
-            if (labelIndex >= 0) {
+
+            if (labelIndexValidFlag) {
                 auto labelIter(property.m_enumValueLabel.find(labelIndex));
                 if (labelIter != property.m_enumValueLabel.end()) {
                     propertyLabelText = labelIter->second;
