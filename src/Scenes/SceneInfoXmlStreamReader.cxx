@@ -35,6 +35,32 @@
 
 using namespace caret;
 
+namespace {
+    /**
+     * Parse a date/time written by SceneInfoXmlStreamWriter.  The text is
+     * UTC but has no time zone designator.  Parsing it with a format string
+     * interprets it as LOCAL time, which fails (or shifts the time by an
+     * hour) when the time falls in the local daylight-saving "gap".  So
+     * append the ISO-8601 'Z' (UTC) designator and parse it directly as UTC.
+     * @param text
+     *    Text in format SceneInfo::getDataTimeFormatForFileReadingSaving()
+     * @return
+     *    The date/time in UTC (invalid if parsing failed)
+     */
+    QDateTime parseUtcDateTime(const QString& text)
+    {
+        QString isoText(text.trimmed());
+        if ( ! isoText.endsWith('Z')) {
+            isoText.append('Z');
+        }
+        QDateTime dateTime(QDateTime::fromString(isoText, Qt::ISODate));
+        if (dateTime.isValid()) {
+            dateTime = dateTime.toUTC();
+        }
+        return dateTime;
+    }
+}
+
 
     
 /**
@@ -109,16 +135,8 @@ SceneInfoXmlStreamReader::readSceneInfo(QXmlStreamReader& xmlReader,
                     QDateTime dateTime;  /* Default is invalid */
                     const AString dateTimeText(xmlReader.readElementText());
                     if ( ! dateTimeText.isEmpty()) {
-                        dateTime = QDateTime::fromString(dateTimeText,
-                                                         SceneInfo::getDataTimeFormatForFileReadingSaving());
-                        if (dateTime.isValid()) {
-                            /*
-                             * setTimeSpec() is deprecated but must be used for
-                             * compatibility with Qt 5.
-                             */
-                            dateTime.setTimeSpec(Qt::UTC);
-                        }
-                        else {
+                        dateTime = parseUtcDateTime(dateTimeText);
+                        if ( ! dateTime.isValid()) {
                             CaretLogWarning("Invalid date/time created string: "
                                             + dateTimeText);
                         }
@@ -129,16 +147,8 @@ SceneInfoXmlStreamReader::readSceneInfo(QXmlStreamReader& xmlReader,
                     QDateTime dateTime;  /* Default is invalid */
                     const AString dateTimeText(xmlReader.readElementText());
                     if ( ! dateTimeText.isEmpty()) {
-                        dateTime = QDateTime::fromString(dateTimeText,
-                                                         SceneInfo::getDataTimeFormatForFileReadingSaving());
-                        if (dateTime.isValid()) {
-                            /*
-                             * setTimeSpec() is deprecated but must be used for
-                             * compatibility with Qt 5.
-                             */
-                            dateTime.setTimeSpec(Qt::UTC);
-                        }
-                        else {
+                        dateTime = parseUtcDateTime(dateTimeText);
+                        if ( ! dateTime.isValid()) {
                             CaretLogWarning("Invalid date/time modified string: "
                                             + dateTimeText);
                         }
