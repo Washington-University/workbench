@@ -24,6 +24,7 @@
 #undef __NEUROGLANCER_ANNOTATION_DECLARE__
 
 #include <cmath>
+#include <cstring>
 
 #include "CaretAssert.h"
 #include "FeatureLabel.h"
@@ -209,8 +210,11 @@ float
 NeuroglancerAnnotation::getPropertyAsFloat(const int32_t propertyIndex) const
 {
     const int32_t intValue(getPropertyAsInt(propertyIndex));
-    const float* floatPointer(reinterpret_cast<const float*>(&intValue));
-    return *floatPointer;
+    /* memcpy since reading an int32 through a float pointer violates strict aliasing (undefined behavior) */
+    float floatValue(0.0f);
+    static_assert(sizeof(floatValue) == sizeof(intValue), "float and int32 must be the same size");
+    std::memcpy(&floatValue, &intValue, sizeof(floatValue));
+    return floatValue;
 }
 
 /**

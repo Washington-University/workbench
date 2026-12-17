@@ -24,6 +24,7 @@
 #undef __NEUROGLANCER_ANNOTATION_FILE_IMPORTER_DECLARE__
 
 #include <cmath>
+#include <cstring>
 #include <cstdint>
 
 #include <QDataStream>
@@ -1293,8 +1294,9 @@ NeuroglancerAnnotationFileImporter::readAnnotationFromDataStream(QFile* file,
                 propertyType = FeaturePropertyDataTypeEnum::FLOAT;
                 numberOfBytesRead += (sizeof(float) * 1);
                 
-                float* floatValue = reinterpret_cast<float*>(&neuroAnnPropertyIntValue);
-                *floatValue = v;
+                /* memcpy since writing through a float pointer to an int32 violates strict aliasing */
+                static_assert(sizeof(v) == sizeof(neuroAnnPropertyIntValue), "float and int32 must be the same size");
+                std::memcpy(&neuroAnnPropertyIntValue, &v, sizeof(v));
             }
                 break;
         }
