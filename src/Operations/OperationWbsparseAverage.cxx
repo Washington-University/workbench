@@ -150,11 +150,15 @@ namespace
     
     struct FiberVals
     {
-        double m_vals[4]; //weighted distance and 3 counts
+        //[0]: distance weighted by total count, [1..3]: count for each fiber, [4]: total count
+        //NOTE: the fiber fractions are fractions of totalCount and need not sum to 1 (they "could be zero"),
+        //so the total count must be accumulated separately rather than recomputed from the fiber counts
+        static const int NUM_VALS = 5;
+        double m_vals[NUM_VALS];
         FiberVals operator+(const FiberVals& rhs) const
         {
             FiberVals ret;
-            for (int i = 0; i < 4; ++i) ret.m_vals[i] = m_vals[i] + rhs.m_vals[i]; //just so we can use SparseVector's +=
+            for (int i = 0; i < NUM_VALS; ++i) ret.m_vals[i] = m_vals[i] + rhs.m_vals[i]; //just so we can use SparseVector's +=
             return ret;
         }
     };
@@ -283,6 +287,7 @@ namespace
                             tempVal.m_vals[j + 1] = iter.second.totalCount * iter.second.fiberFractions[j];
                         }
                         tempVal.m_vals[0] = iter.second.distance * iter.second.totalCount; //we don't want 0s in distance to implicitly contribute by dividing by number of files, so weighted average by count
+                        tempVal.m_vals[4] = iter.second.totalCount;
                         rowVals.append(iter.first, tempVal);
                     }
                     accum[chunkIndex] += rowVals;
@@ -296,17 +301,24 @@ namespace
                 sparsityAccum += float(accum[chunkIndex].m_indices.size()) / rowLength;
                 for (int64_t j = 0; j < int64_t(accum[chunkIndex].m_indices.size()); ++j)
                 {
-                    double countSum = 0.0f;
-                    for (int k = 0; k < 3; ++k)
-                        countSum += accum[chunkIndex].m_values[j].m_vals[k + 1];
+                    //use the accumulated TOTAL count: summing the per-fiber counts drops streamlines that
+                    //are not assigned to a fiber, which inflated the distance and could divide by zero
+                    const double countSum = accum[chunkIndex].m_values[j].m_vals[4];
                     if (countSum / inFiles.size() >= threshold)
                     {
                         auto& outVoxel = outRow[accum[chunkIndex].m_indices[j]];
-                        outVoxel.distance = accum[chunkIndex].m_values[j].m_vals[0] / countSum;
                         outVoxel.fiberFractions.resize(3);
                         outVoxel.totalCount = floor(countSum / inFiles.size() + 0.5);
-                        for (int k = 0; k < 3; ++k)
-                            outVoxel.fiberFractions[k] = accum[chunkIndex].m_values[j].m_vals[k + 1] / countSum;
+                        if (countSum > 0.0)
+                        {
+                            outVoxel.distance = accum[chunkIndex].m_values[j].m_vals[0] / countSum;
+                            for (int k = 0; k < 3; ++k)
+                                outVoxel.fiberFractions[k] = accum[chunkIndex].m_values[j].m_vals[k + 1] / countSum;
+                        } else {
+                            outVoxel.distance = 0.0f;
+                            for (int k = 0; k < 3; ++k)
+                                outVoxel.fiberFractions[k] = 0.0f;
+                        }
                     }
                 }
                 outFile.writeRowSparse(i, outRow);
