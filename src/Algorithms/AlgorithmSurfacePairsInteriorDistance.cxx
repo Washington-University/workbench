@@ -333,6 +333,7 @@ AlgorithmSurfacePairsInteriorDistance::AlgorithmSurfacePairsInteriorDistance(Pro
                 vector<Vector3D> path(1, startCoord);
                 if (myHelp->lineSegmentIntersectsSurface(startCoord, endCoord)) //if there is a straight path, use it
                 {
+                    resetList.clear();
                     array<int64_t, 3> bestVox = {-1, -1, -1};
                     CaretMinHeap<array<int64_t, 3>, float> myHeap;
                     //these diagonals aren't exactly overlapping, so don't reduce them to using neighmoves
@@ -362,7 +363,9 @@ AlgorithmSurfacePairsInteriorDistance::AlgorithmSurfacePairsInteriorDistance(Pro
                     }
                     while (!myHeap.isEmpty())
                     {
-                        auto thisVox = myHeap.pop();
+                        float thisKey = 0.0f;
+                        auto thisVox = myHeap.pop(&thisKey);
+                        if (bestTotal >= 0.0f && thisKey > bestTotal) break; //early exit, avoiding lineSegmentIntersectsSurface calls
                         Vector3D thisCoord = refSpace.indexToSpace(thisVox.data());
                         int64_t thisFlat = refSpace.getIndex(thisVox.data());
                         CaretAssert((marked[thisFlat] & 2) == 0); //since our heap is fancy, we can run without duplicates, so this would indicate a bug
@@ -420,7 +423,7 @@ AlgorithmSurfacePairsInteriorDistance::AlgorithmSurfacePairsInteriorDistance(Pro
                             }
                         }
                     }
-                    if (bestTotal > 0.0f)
+                    if (bestTotal >= 0.0f)
                     {
                         vector<Vector3D> traceback;
                         array<int64_t, 3> iterVox = bestVox;
