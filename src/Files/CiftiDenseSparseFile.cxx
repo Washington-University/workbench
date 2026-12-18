@@ -480,19 +480,21 @@ const Histogram*
 CiftiDenseSparseFile::getMapHistogram(const int32_t mapIndex)
 {
     if (isMappedWithPalette()) {
-        if ( ! m_mapHistogram) {
-            int32_t numberOfBuckets = 0;
-            switch (getPaletteNormalizationMode()) {
-                case PaletteNormalizationModeEnum::NORMALIZATION_ALL_MAP_DATA:
-                    numberOfBuckets = getFileHistogramNumberOfBuckets();
-                    break;
-                case PaletteNormalizationModeEnum::NORMALIZATION_SELECTED_MAP_DATA:
-                    numberOfBuckets = getMapPaletteColorMapping(mapIndex)->getHistogramNumberOfBuckets();
-                    break;
-            }
+        int32_t numberOfBuckets = 0;
+        switch (getPaletteNormalizationMode()) {
+            case PaletteNormalizationModeEnum::NORMALIZATION_ALL_MAP_DATA:
+                numberOfBuckets = getFileHistogramNumberOfBuckets();
+                break;
+            case PaletteNormalizationModeEnum::NORMALIZATION_SELECTED_MAP_DATA:
+                numberOfBuckets = getMapPaletteColorMapping(mapIndex)->getHistogramNumberOfBuckets();
+                break;
+        }
+        if (( ! m_mapHistogram)
+            || (numberOfBuckets != m_mapHistogramNumberOfBuckets)) {
             m_mapHistogram.reset(new Histogram(numberOfBuckets,
                                                &m_loadedRowData[0],
                                                m_loadedRowData.size()));
+            m_mapHistogramNumberOfBuckets = numberOfBuckets;
         }
     }
     
@@ -529,29 +531,41 @@ CiftiDenseSparseFile::getMapHistogram(const int32_t mapIndex,
                                        const bool includeZeroValues)
 {
     if (isMappedWithPalette()) {
-        if ( ! m_mapHistogram) {
-            int32_t numberOfBuckets = 0;
-            switch (getPaletteNormalizationMode()) {
-                case PaletteNormalizationModeEnum::NORMALIZATION_ALL_MAP_DATA:
-                    numberOfBuckets = getFileHistogramNumberOfBuckets();
-                    break;
-                case PaletteNormalizationModeEnum::NORMALIZATION_SELECTED_MAP_DATA:
-                    numberOfBuckets = getMapPaletteColorMapping(mapIndex)->getHistogramNumberOfBuckets();
-                    break;
-            }
-            m_mapHistogram.reset(new Histogram(numberOfBuckets));
-            m_mapHistogram->update(numberOfBuckets,
-                                   &m_loadedRowData[0],
-                                   m_loadedRowData.size(),
-                                   mostPositiveValueInclusive,
-                                   leastPositiveValueInclusive,
-                                   leastNegativeValueInclusive,
-                                   mostNegativeValueInclusive,
-                                   includeZeroValues);
+        int32_t numberOfBuckets = 0;
+        switch (getPaletteNormalizationMode()) {
+            case PaletteNormalizationModeEnum::NORMALIZATION_ALL_MAP_DATA:
+                numberOfBuckets = getFileHistogramNumberOfBuckets();
+                break;
+            case PaletteNormalizationModeEnum::NORMALIZATION_SELECTED_MAP_DATA:
+                numberOfBuckets = getMapPaletteColorMapping(mapIndex)->getHistogramNumberOfBuckets();
+                break;
+        }
+        const std::array<float, 4> limits {
+            mostPositiveValueInclusive,
+            leastPositiveValueInclusive,
+            leastNegativeValueInclusive,
+            mostNegativeValueInclusive
+        };
+        if (( ! m_mapHistogramLimitedRange)
+            || (numberOfBuckets   != m_mapHistogramLimitedRangeNumberOfBuckets)
+            || (limits            != m_mapHistogramLimitedRangeLimits)
+            || (includeZeroValues != m_mapHistogramLimitedRangeIncludeZeroValues)) {
+            m_mapHistogramLimitedRange.reset(new Histogram(numberOfBuckets));
+            m_mapHistogramLimitedRange->update(numberOfBuckets,
+                                               &m_loadedRowData[0],
+                                               m_loadedRowData.size(),
+                                               mostPositiveValueInclusive,
+                                               leastPositiveValueInclusive,
+                                               leastNegativeValueInclusive,
+                                               mostNegativeValueInclusive,
+                                               includeZeroValues);
+            m_mapHistogramLimitedRangeNumberOfBuckets   = numberOfBuckets;
+            m_mapHistogramLimitedRangeLimits            = limits;
+            m_mapHistogramLimitedRangeIncludeZeroValues = includeZeroValues;
         }
     }
     
-    return m_mapHistogram.get();
+    return m_mapHistogramLimitedRange.get();
 }
 
 /**
