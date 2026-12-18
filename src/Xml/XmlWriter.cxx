@@ -25,6 +25,7 @@
 
 #include "AString.h"
 #include "CaretLogger.h"
+#include "XmlUtilities.h"
 #include "XmlWriter.h"
 
 using namespace caret;
@@ -231,7 +232,7 @@ XmlWriter::writeElementCharacters(const AString& localName,
         this->writeTextToOutputStream(" "
                                       + attributes.getName(i)
                                       + "=\""
-                                      + attributes.getValue(i)
+                                      + XmlUtilities::encodeXmlSpecialCharacters(attributes.getValue(i))
                                       + "\"");
     }
     this->writeTextToOutputStream(">");
@@ -273,7 +274,7 @@ XmlWriter::writeElementCData(const AString& localName,
       this->writeTextToOutputStream(" "
                                     + attributes.getName(i)
                                     + "=\""
-                                    + attributes.getValue(i)
+                                    + XmlUtilities::encodeXmlSpecialCharacters(attributes.getValue(i))
                                     + "\"");
    }
    this->writeTextToOutputStream(">");
@@ -339,7 +340,7 @@ XmlWriter::writeStartElement(const AString& localName,
       }
       this->writeTextToOutputStream(attributes.getName(i)
                                     + "=\""
-                                    + attributes.getValue(i)
+                                    + XmlUtilities::encodeXmlSpecialCharacters(attributes.getValue(i))
                                     + "\"");
       if (i < (numAtts - 1)) {
          this->writeTextToOutputStream("\n");
@@ -377,8 +378,14 @@ XmlWriter::writeEndElement() {
  */
 void
 XmlWriter::writeCData(const AString& data) {
+   /*
+    * A CDATA section ends at the first "]]>" so if the data contains
+    * "]]>", split it across two CDATA sections.
+    */
+   AString text(data);
+   text.replace("]]>", "]]]]><![CDATA[>");
    this->writeTextToOutputStream("<![CDATA[");
-   this->writeCharacters(data);
+   this->writePrintableText(text);
    this->writeTextToOutputStream("]]>");
 }
 
@@ -400,14 +407,26 @@ XmlWriter::writeTextToOutputStream(const AString& text)
 }
 
 /**
- * Writes text to the output.  Avoids unprintable characters which cause
- * problems with some XML parsers.
+ * Writes text to the output.  Characters that have special meaning in XML
+ * (such as '&' and '<') are replaced with entities.
  *
  * @param text - text to write.
  * @throws XmlAttributes if an I/O error occurs.
  */
 void
 XmlWriter::writeCharacters(const AString& text)  {
+    this->writePrintableText(XmlUtilities::encodeXmlSpecialCharacters(text));
+}
+
+/**
+ * Writes text to the output without encoding special characters.
+ * Avoids unprintable characters which cause problems with some XML parsers.
+ *
+ * @param text - text to write.
+ * @throws XmlAttributes if an I/O error occurs.
+ */
+void
+XmlWriter::writePrintableText(const AString& text)  {
     switch (this->outputStreamType) {
         case OUTPUT_STREAM_Q_TEXT_STREAM:
         {
