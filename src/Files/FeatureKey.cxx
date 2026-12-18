@@ -137,6 +137,7 @@ FeatureKey::copyHelperFeatureKey(const FeatureKey& obj)
 {
     m_groupID  = obj.m_groupID;
     m_uniqueID = obj.m_uniqueID;
+    m_validFlag = obj.m_validFlag;
 }
 
 /**
