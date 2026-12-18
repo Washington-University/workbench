@@ -68,7 +68,7 @@ namespace caret {
 
         SurfaceSelectionModel& operator=(const SurfaceSelectionModel&);
         
-        mutable Surface* m_selectedSurface;
+        mutable Surface* m_selectedSurface = NULL;
         
         /** If empty, allow any structure, otherwise restrict to these structures */
         std::vector<StructureEnum::Enum> m_allowableStructures;
