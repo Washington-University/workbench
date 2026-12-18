@@ -236,12 +236,9 @@ void
 AnnotationFileXmlReader::readVersionOne(AnnotationFile* annotationFile)
 {
     while (m_stream->readNextStartElement()) {
-        bool skipCurrentElementFlag = true;
-        
         const QString elementName = m_stream->name().toString();
         if (elementName == GiftiXmlElements::TAG_METADATA) {
             m_streamHelper->readMetaData(annotationFile->getFileMetaData());
-            skipCurrentElementFlag = false;
         }
         else if (elementName == ELEMENT_BOX) {
             CaretPointer<AnnotationBox> annotation(new AnnotationBox(AnnotationAttributesDefaultTypeEnum::NORMAL));
@@ -306,11 +303,10 @@ AnnotationFileXmlReader::readVersionOne(AnnotationFile* annotationFile)
         }
 
         /*
-         * These elements have no other child elements so move on
+         * Note: Do not skip the current element since the methods above
+         * have read through the end of the annotation's element.  Skipping
+         * would move to the end of the file.
          */
-        if (skipCurrentElementFlag) {
-            m_stream->skipCurrentElement();
-        }
     }
 }
 
