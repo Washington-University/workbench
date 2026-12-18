@@ -99,6 +99,7 @@ void PaletteNew::updateRanges(std::vector<ScalarColor> posRange, const float zer
     copyColor(m_zeroColor, zeroColor);
     
     m_convertedToPalette.reset();
+    m_invertedPalette.reset();
 }
 
 void PaletteNew::setName(const AString& name)
@@ -106,6 +107,7 @@ void PaletteNew::setName(const AString& name)
     m_name = name;
     
     m_convertedToPalette.reset();
+    m_invertedPalette.reset();
 }
 
 void PaletteNew::getPositiveColor(const float scalar, float rgbOut[3]) const
