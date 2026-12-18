@@ -1332,9 +1332,14 @@ MetaVolumeFile::MapInfo::getHistogramLimitedValues(const int32_t numberOfBuckets
         std::unique_ptr<DataSliceArray> dataSliceArray(m_parentMetaVolumeFile->getDataSliceArrayForMap(m_mapIndex));
         if (dataSliceArray) {
             m_histogramLimitedValues->update(numberOfBuckets,
-                                             *dataSliceArray.get());
+                                             *dataSliceArray.get(),
+                                             mostPositiveValueInclusive,
+                                             leastPositiveValueInclusive,
+                                             leastNegativeValueInclusive,
+                                             mostNegativeValueInclusive,
+                                             includeZeroValues);
         }
-        m_histogramNumberOfBuckets = numberOfBuckets;
+        m_histogramLimitedValuesNumberOfBuckets = numberOfBuckets;
         m_histogramLimitedValuesMostPositiveValueInclusive = mostPositiveValueInclusive;
         m_histogramLimitedValuesLeastPositiveValueInclusive = leastPositiveValueInclusive;
         m_histogramLimitedValuesLeastNegativeValueInclusive = leastNegativeValueInclusive;
