@@ -455,7 +455,11 @@ XmlWriter::writeCharacters(const AString& text)  {
                 
                 bool printIt = true; //c.isPrint();
                 
-                if (c < 32) {
+                /*
+                 * Must be unsigned since bytes of multi-byte (non-ASCII)
+                 * UTF-8 characters are negative when 'char' is signed
+                 */
+                if (static_cast<unsigned char>(c) < 32) {
                     printIt = false;
                     
                     if ((c == CARRIAGE_RETURN) ||
