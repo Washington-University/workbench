@@ -189,7 +189,7 @@ namespace
                         marked[myIndex] = 0;//don't let voxels get duplicated in the list
                         for (int64_t index = 0; index < (int64_t)voxelList.size(); ++index)//NOTE: vector grows inside loop
                         {
-                            const VoxelIJK& thisVoxel = voxelList[index];
+                            const VoxelIJK thisVoxel = voxelList[index];//must be a copy: push_back below may reallocate the vector, which would invalidate a reference
                             for (int n = 0; n < (int)neighbors.size(); ++n)
                             {
                                 VoxelIJK neighVox(thisVoxel.m_ijk[0] + neighbors[n].m_ijk[0],
