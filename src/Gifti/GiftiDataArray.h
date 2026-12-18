@@ -384,7 +384,7 @@ namespace caret {
         mutable float maxValueFloat;
         
         /// min/max float values valid (child class must set this false when an array value is changed)
-        mutable bool minMaxFloatValuesValid;
+        mutable bool minMaxFloatValuesValid = false;
         
         /// minimum int value
         mutable int32_t minValueInt;
@@ -393,7 +393,7 @@ namespace caret {
         mutable int32_t maxValueInt;
         
         /// min/max int values valid (child class must set this false when an array value is changed)
-        mutable bool minMaxIntValuesValid;
+        mutable bool minMaxIntValuesValid = false;
         
         mutable float negMaxPct;
         mutable float negMinPct;
@@ -405,7 +405,7 @@ namespace caret {
         mutable float posMaxPctValue;      
         
         /// min/max percentage values valid
-        mutable bool minMaxPercentageValuesValid;
+        mutable bool minMaxPercentageValuesValid = false;
         
         /// statistics about data (DO NOT COPY)
         mutable DescriptiveStatistics* descriptiveStatistics;
