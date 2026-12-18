@@ -106,7 +106,7 @@ namespace caret {
         
         float m_contralateralSymbolRGB[3];
         
-        float m_symbolSize;
+        float m_symbolSize = 0.0f;
         
         IdentificationSymbolSizeTypeEnum::Enum m_identificationSymbolSizeType = IdentificationSymbolSizeTypeEnum::MILLIMETERS;
         

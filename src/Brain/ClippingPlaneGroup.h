@@ -198,7 +198,7 @@ namespace caret {
         
         bool m_featuresSelectionStatus;
         
-        bool m_displayClippingBoxStatus;
+        bool m_displayClippingBoxStatus = false;
         
         // ADD_NEW_MEMBERS_HERE
 
