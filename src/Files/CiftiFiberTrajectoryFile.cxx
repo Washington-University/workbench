@@ -46,6 +46,7 @@
 #include "PaletteColorMapping.h"
 #include "SceneClass.h"
 #include "SceneClassAssistant.h"
+#include "SystemUtilities.h"
 
 using namespace caret;
 
@@ -949,8 +950,14 @@ CiftiFiberTrajectoryFile::newFiberTrajectoryFileFromLoadedRowData(const AString&
         
         
         
+        /*
+         * Name must be unique since the new file reads its data from the
+         * temporary file and there may be more than one new file (or user)
+         */
         const AString tempFileName = (QDir::tempPath()
                                       + "/"
+                                      + SystemUtilities::createUniqueID()
+                                      + "_"
                                       + newFile->getFileNameNoPath());
         
         writeLoadedDataToFile(tempFileName);
