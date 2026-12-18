@@ -28,6 +28,8 @@
 #include "AnnotationCoordinate.h"
 #include "AnnotationFile.h"
 #include "AnnotationGroup.h"
+#include "AnnotationMultiCoordinateShape.h"
+#include "AnnotationMultiPairedCoordinateShape.h"
 #include "AnnotationTwoCoordinateShape.h"
 #include "AnnotationOneCoordinateShape.h"
 #include "DataFileException.h"
@@ -193,6 +195,8 @@ AlgorithmAnnotationResample::resampleAnnotation(Annotation* ann)
     
     AnnotationTwoCoordinateShape* oneDimAnn = ann->castToTwoCoordinateShape();
     AnnotationOneCoordinateShape* twoDimAnn = ann->castToOneCoordinateShape();
+    AnnotationMultiCoordinateShape* multiCoordAnn = ann->castToMultiCoordinateShape();
+    AnnotationMultiPairedCoordinateShape* multiPairedCoordAnn = ann->castToMultiPairedCoordinateShape();
     
     std::vector<AnnotationCoordinate*> coordinates;
     if (oneDimAnn != NULL) {
@@ -202,8 +206,20 @@ AlgorithmAnnotationResample::resampleAnnotation(Annotation* ann)
     else if (twoDimAnn != NULL) {
         coordinates.push_back(twoDimAnn->getCoordinate());
     }
+    else if (multiCoordAnn != NULL) {
+        const int32_t numCoords(multiCoordAnn->getNumberOfCoordinates());
+        for (int32_t i = 0; i < numCoords; i++) {
+            coordinates.push_back(multiCoordAnn->getCoordinate(i));
+        }
+    }
+    else if (multiPairedCoordAnn != NULL) {
+        const int32_t numCoords(multiPairedCoordAnn->getNumberOfCoordinates());
+        for (int32_t i = 0; i < numCoords; i++) {
+            coordinates.push_back(multiPairedCoordAnn->getCoordinate(i));
+        }
+    }
     else {
-        const AString msg("Annotation is neither one- nor two-dimensional "
+        const AString msg("Annotation type is not supported for resampling "
                           + ann->toString());
         CaretAssertMessage(0, msg);
         CaretLogSevere(msg);
@@ -228,7 +244,7 @@ AlgorithmAnnotationResample::resampleAnnotation(Annotation* ann)
                                      + " for "
                                      + ann->toString());
         }
-        if (vertexIndex > numberOfVertices) {
+        if (vertexIndex >= numberOfVertices) {
             throw AlgorithmException("Annotation has invalid vertex index="
                                      + AString::number(vertexIndex)
                                      + " but number of vertices="
