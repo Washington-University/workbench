@@ -516,14 +516,14 @@ VolumeFileEditorDelegate::performTurnOnOrOffOrthogonal(const EditInfo& editInfo,
             for (int64_t k = editInfo.m_ijkMin[2]; k <= editInfo.m_ijkMax[2]; k++) {
                 const int64_t ijk[3] = { i, j, k };
                 if (m_volumeFile->indexValid(ijk)) {
+                    modifiedVoxels->addVoxelRedoUndo(ijk,
+                                                     redoVoxelValue,
+                                                     m_volumeFile->getValue(ijk, editInfo.m_mapIndex));
                     if ( ! DeveloperFlagsEnum::isFlag(DeveloperFlagsEnum::DEVELOPER_FLAG_VOXEL_EDIT)) {
                         m_volumeFile->setValue(redoVoxelValue,
                                                ijk,
                                                editInfo.m_mapIndex);
                     }
-                    modifiedVoxels->addVoxelRedoUndo(ijk,
-                                                     redoVoxelValue,
-                                                     m_volumeFile->getValue(ijk, editInfo.m_mapIndex));
                     voxelsIJK.emplace_back(ijk[0], ijk[1], ijk[2]);
                 }
             }
