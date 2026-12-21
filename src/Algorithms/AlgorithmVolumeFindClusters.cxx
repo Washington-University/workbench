@@ -235,7 +235,7 @@ namespace
                     biggestCoords.push_back(thisCoord[1]);
                     biggestCoords.push_back(thisCoord[2]);
                 }
-                myLocator.grabNew(new CaretPointLocator(biggestCoords.data(), biggestCoords.size()));
+                myLocator.grabNew(new CaretPointLocator(biggestCoords.data(), biggestCoords.size() / 3));
             }
             for (size_t i = 0; i < clusters.size(); ++i)
             {
@@ -253,8 +253,8 @@ namespace
                         {
                             float thisCoord[3];
                             mySpace.indexToSpace(clusters[i][j].m_ijk, thisCoord);
-                            int32_t ret = myLocator->closestPointLimited(thisCoord, distanceCutoff);
-                            if (ret == -1)
+                            int64_t ret = myLocator->closestPointLimited(thisCoord, distanceCutoff);
+                            if (ret != -1)//-1 means there is no point within the distance
                             {
                                 erase = false;
                                 break;
