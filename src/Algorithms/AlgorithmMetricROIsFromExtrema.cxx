@@ -162,13 +162,13 @@ AlgorithmMetricROIsFromExtrema::AlgorithmMetricROIsFromExtrema(ProgressObject* m
     } else {
         if (roiData == NULL)
         {
-            const float* data = myMetric->getValuePointerForColumn(0);
+            const float* data = myMetric->getValuePointerForColumn(myColumn);
             for (int j = 0; j < numNodes; ++j)
             {
                 if (data[j] != 0.0f) ++extremaCount;
             }
         } else {
-            const float* data = myMetric->getValuePointerForColumn(0);
+            const float* data = myMetric->getValuePointerForColumn(myColumn);
             for (int j = 0; j < numNodes; ++j)
             {
                 if (roiData[j] > 0.0f && data[j] != 0.0f) ++extremaCount;
@@ -191,7 +191,7 @@ AlgorithmMetricROIsFromExtrema::AlgorithmMetricROIsFromExtrema(ProgressObject* m
             processMap(data, excludeDists, excludeSources, roiLists, mapCounter, myHelp, limit, roiData, overlapType, numNodes);
         }
     } else {
-        const float* data = myMetric->getValuePointerForColumn(0);
+        const float* data = myMetric->getValuePointerForColumn(myColumn);
         processMap(data, excludeDists, excludeSources, roiLists, mapCounter, myHelp, limit, roiData, overlapType, numNodes);
     }
     CaretAssert(mapCounter == extremaCount);
