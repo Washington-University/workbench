@@ -764,6 +764,7 @@ void AlgorithmMetricExtrema::consolidateStep(const SurfaceFile* mySurf, const fl
                 {
                     float newdiff = abs(distToWalk - pathdists[walk]);
                     if (newdiff > prevdiff) break;
+                    prevdiff = newdiff;
                     ++walk;
                 }
                 int newnode = pathnodes[walk - 1];

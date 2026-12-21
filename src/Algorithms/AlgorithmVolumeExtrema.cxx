@@ -1018,6 +1018,7 @@ void AlgorithmVolumeExtrema::consolidateStep(const VolumeFile* toProcess, const 
             }
             Vector3D newPoint = (point1 * weight1 + point2 * weight2) / (weight1 + weight2);
             initExtrema[sign][extr1].first = newPoint;
+            initExtrema[sign][extr1].second += weight2;//add the weights together
             for (int j = 0; j < numInitExtrema; ++j)
             {
                 if (!removed[j])
