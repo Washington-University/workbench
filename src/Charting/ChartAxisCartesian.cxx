@@ -393,7 +393,17 @@ ChartAxisCartesian::getLabelsAndPositions(const float axisLengthInPixels,
             //            std::cout << "Label value=" << labelValue << " parametric=" << labelParametricValue << " failed." << std::endl;
         }
         
+        const float previousLabelValue = labelValue;
         labelValue  += tickLabelsStep;
+        if (labelValue <= previousLabelValue) {
+            /* step is too small to change 'labelValue', would never end */
+            if (previousLabelValue < labelsEnd) {
+                labelValue = labelsEnd;
+            }
+            else {
+                break;
+            }
+        }
     }
 }
 

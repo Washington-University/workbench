@@ -928,6 +928,7 @@ ChartTwoCartesianOrientedAxes::getStandardSubdivisionsScalesOffsets(const ChartT
     
     float labelValue  = labelsStart;
     while (labelValue <= labelsEnd) {
+        const float previousLabelValue = labelValue;
         float labelParametricValue = (labelValue - labelsStart) / labelsRange;
         
         float labelValueForText = labelValue;
@@ -1006,6 +1007,20 @@ ChartTwoCartesianOrientedAxes::getStandardSubdivisionsScalesOffsets(const ChartT
             const float diff = labelValue - labelsEnd;
             if (diff < onePercentRange) {
                 labelValue = labelsEnd;
+            }
+        }
+        
+        /*
+         * If the step is too small to change 'labelValue' (nearly constant data)
+         * or 'labelValue' was limited to the end again, this loop would never end.
+         * So, go to the label at the end of the axis or, if there already, stop.
+         */
+        if (labelValue <= previousLabelValue) {
+            if (previousLabelValue < labelsEnd) {
+                labelValue = labelsEnd;
+            }
+            else {
+                break;
             }
         }
     }
