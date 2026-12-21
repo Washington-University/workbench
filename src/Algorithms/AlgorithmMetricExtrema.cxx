@@ -596,6 +596,7 @@ void AlgorithmMetricExtrema::findExtremaConsolidate(const SurfaceFile* mySurf, c
                 if (myval > lowThresh) canBeMin = false;//check thresholds
                 if (myval < highThresh) canBeMax = false;
             }
+            int j = 0;
             if (canBeMin && canBeMax)//avoid the double-test unless both options are on the table
             {//NOTE: the equals case should set one of these to false, so that only one of the two below loops needs to execute
                 int32_t neighNode = myneighbors[0];
@@ -618,8 +619,8 @@ void AlgorithmMetricExtrema::findExtremaConsolidate(const SurfaceFile* mySurf, c
                     canBeMin = false;//if we neighbor something outside the ROI, do not allow counting as max or min
                     canBeMax = false;
                 }
+                j = 1;//don't retest the first neighbor if we did the double test
             }
-            int j = 1;//don't retest the first neighbor
             if (canBeMax)
             {
                 for (; j < numNeigh; ++j)

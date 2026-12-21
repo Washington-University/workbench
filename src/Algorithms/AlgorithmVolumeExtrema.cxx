@@ -816,6 +816,7 @@ void AlgorithmVolumeExtrema::findExtremaConsolidate(const VolumeFile* toProcess,
                                     }
                                 }
                             } else {
+                                int v = 0;
                                 if (canBeMin && canBeMax)//we have an roi, but if a neighbor falls outside it, we are done anyway, we don't count extrema on the edge
                                 {
                                     int64_t testVox[3] = { i + stencil[0],
@@ -841,8 +842,8 @@ void AlgorithmVolumeExtrema::findExtremaConsolidate(const VolumeFile* toProcess,
                                         canBeMax = false;//we are next to an roi edge, do not count this as an extrema
                                         canBeMin = false;
                                     }
+                                    v = 3;//don't retest the first neighbor if we did the double test
                                 }
-                                int v = 3;
                                 if (canBeMin)
                                 {
                                     for (; v < STENCIL_SIZE; v += 3)
