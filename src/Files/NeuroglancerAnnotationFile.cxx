@@ -29,6 +29,7 @@
 
 #include "CaretAssert.h"
 #include "CaretLogger.h"
+#include "CaretOMP.h"
 #include "DataFileContentInformation.h"
 #include "DataFileException.h"
 #include "FeatureLabel.h"
@@ -407,10 +408,12 @@ NeuroglancerAnnotationFile::updateColoring()
         const int32_t propertyIndex(colorProperty->getPropertyIndex());
         
         CaretAssert(propertyIndex >= 0);
+        
+        #pragma omp parallel for
         for (auto& ann : m_annotations) {
             ann->setRgbaFromPropertyAtIndex(propertyIndex);
         }
-        
+
         printDebugAnnotations();
     }
     m_annotationColoringValidFlag = true;
@@ -735,6 +738,8 @@ NeuroglancerAnnotationFile::updateDisplayedAnnotations()
     m_labelTreeModel->updateCheckedStatusOfAllChildren();
     
     std::vector<const NeuroglancerPropertyInfo*> allPropInfos(getAllPropertyInfos());
+    
+    #pragma omp parallel for
     for (auto& ann : m_annotations) {
         ann->updateDisplayedStatus(allPropInfos);
     }
@@ -748,6 +753,7 @@ NeuroglancerAnnotationFile::updateAnnotationsXYZ()
 {
     std::set<uint64_t> debugIDs(NeuroglancerAnnotationFileImporter::getAnnotionsUniqueIDsForDebugging());
     
+    #pragma omp parallel for
     for (auto& ann : m_annotations) {
         ann->updateXYZ(m_ijkToXyzTransformationMatrix);
     }
