@@ -646,7 +646,10 @@ AlgorithmMetricDilate::AlgorithmMetricDilate(ProgressObject* myProgObj, const Me
     if (badNodeRoi != NULL && badNodeRoi->getNumberOfNodes() != numNodes)
     {
         throw AlgorithmException("bad vertex roi number of vertices does not match");
-        if (matchBadNodeMaps && badNodeRoi->getNumberOfMaps() != myMetric->getNumberOfMaps()) throw AlgorithmException("match bad vertex maps was specified, but the number of maps in the bad vertex roi file doesn't match the number of maps in the data");
+    }
+    if (badNodeRoi != NULL && matchBadNodeMaps && badNodeRoi->getNumberOfMaps() != myMetric->getNumberOfMaps())
+    {
+        throw AlgorithmException("match bad vertex maps was specified, but the number of maps in the bad vertex roi file doesn't match the number of maps in the data");
     }
     if (dataRoi != NULL && dataRoi->getNumberOfNodes() != numNodes)
     {
@@ -706,7 +709,7 @@ AlgorithmMetricDilate::AlgorithmMetricDilate(ProgressObject* myProgObj, const Me
                 if (badNodeRoi != NULL)
                 {
                     int32_t badNodeMap = 0;
-                    if (matchBadNodeMaps) badNodeMap = columnNum;
+                    if (matchBadNodeMaps) badNodeMap = thisCol;
                     badNodeData = badNodeRoi->getValuePointerForColumn(badNodeMap);
                 }
                 processColumn(colScratch.data(), myInputData, mySurf, myAreas, badNodeData, dataRoi, corrAreas, distance, nearest, linear, exponent, legacyCutoff, spacingStats.getMean());
