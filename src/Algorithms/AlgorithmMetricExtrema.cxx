@@ -782,7 +782,7 @@ void AlgorithmMetricExtrema::consolidateStep(const SurfaceFile* mySurf, const fl
                 }
                 for (int j = 0; j < numInitExtrema; ++j)
                 {
-                    if (!removed[j])
+                    if (!removed[j] && j != extr1)//don't merge the new point with itself, that would drop it
                     {
                         float tempf = scratchDist[initExtrema[sign][j].first];
                         int64_t tempID = heapIDmatrix[extr1][j];

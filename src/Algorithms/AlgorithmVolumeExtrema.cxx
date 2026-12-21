@@ -1034,7 +1034,7 @@ void AlgorithmVolumeExtrema::consolidateStep(const VolumeFile* toProcess, const 
             initExtrema[sign][extr1].second += weight2;//add the weights together
             for (int j = 0; j < numInitExtrema; ++j)
             {
-                if (!removed[j])
+                if (!removed[j] && j != extr1)//don't merge the new point with itself, that would drop it
                 {
                     float tempf = (newPoint - initExtrema[sign][j].first).length();
                     int64_t tempID = heapIDmatrix[extr1][j];
