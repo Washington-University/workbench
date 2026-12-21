@@ -28,6 +28,7 @@
 #include "SurfaceFile.h"
 #include "TopologyHelper.h"
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 #include <vector>
@@ -679,6 +680,9 @@ void AlgorithmMetricExtrema::findExtremaConsolidate(const SurfaceFile* mySurf, c
             }
         }
     }
+    //the order that extrema are found in depends on thread timing, and the order affects which are merged when distances are equal
+    sort(tempExtrema[0].begin(), tempExtrema[0].end());
+    sort(tempExtrema[1].begin(), tempExtrema[1].end());
     consolidateStep(mySurf, distance, tempExtrema, minima, maxima);
 }
 

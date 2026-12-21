@@ -26,6 +26,7 @@
 #include "CaretOMP.h"
 #include "VolumeFile.h"
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 #include <vector>
@@ -957,6 +958,18 @@ void AlgorithmVolumeExtrema::findExtremaConsolidate(const VolumeFile* toProcess,
                 }
             }
         }
+    }
+    //the order that extrema are found in depends on thread timing, and the order affects which are merged when distances are equal
+    for (int sign = 0; sign < 2; ++sign)
+    {
+        sort(tempExtrema[sign].begin(), tempExtrema[sign].end(), [](const pair<Vector3D, int>& a, const pair<Vector3D, int>& b)
+        {
+            for (int i = 0; i < 3; ++i)
+            {
+                if (a.first[i] != b.first[i]) return a.first[i] < b.first[i];
+            }
+            return false;
+        });
     }
     consolidateStep(toProcess, distance, tempExtrema, minima, maxima);
 }
