@@ -415,9 +415,11 @@ OmeAttrsV0p4JsonFile::parseZattsDatasetsJson(const nlohmann::json& json)
                         octType = OmeCoordinateTransformationTypeEnum::SCALE;
                     }
                 }
-                else if (typeName == "translate") {
-                    if (coordTrans.contains("translate")) {
-                        const auto transArray(coordTrans.at("translate"));
+                else if ((typeName == "translation") /* name in OME-NGFF specification */
+                         || (typeName == "translate")) {
+                    const std::string transName(typeName.get<std::string>());
+                    if (coordTrans.contains(transName)) {
+                        const auto transArray(coordTrans.at(transName));
                         for (const auto& v : transArray) {
                             values.push_back(v.get<float>());
                         }
