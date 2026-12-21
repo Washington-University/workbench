@@ -195,7 +195,7 @@ ChartTwoCartesianCustomSubdivisions::sortLabelsByNumericValue()
               m_labels.end(),
               [](const std::unique_ptr<ChartTwoCartesianCustomSubdivisionsLabel>& lhs,
                  const std::unique_ptr<ChartTwoCartesianCustomSubdivisionsLabel>& rhs) -> bool
-              { return ( ! (lhs->getNumericValue() > rhs->getNumericValue())); } );
+              { return (lhs->getNumericValue() > rhs->getNumericValue()); } );
     
     return true;
 }
