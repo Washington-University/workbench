@@ -131,6 +131,8 @@ namespace caret {
         
         static void setImageCaptureInProgress(const bool status);
         
+        static bool isViewingFromRight();
+        
     protected:
         void drawModelsImplementation(const int32_t windowIndex,
                                       const UserInputModeEnum::Enum windowUserInputMode,

@@ -40,7 +40,7 @@ using namespace caret;
  */
 
 /**
- * Draw spheres at the given coordinates with the given radius and RGBA
+ * Draw spheres at the given coordinates with the given radius and all in same RGBA
  * @param spheresXYZs
  *    XYZs of the spheres
  * @param diameterMillimeters
@@ -68,6 +68,34 @@ GraphicsShaderSpheres::drawSpheres(const std::vector<float>& sphereXYZs,
 }
 
 /**
+ * Draw spheres at the given coordinates with the given radius and per sphere RGBA
+ * @param spheresXYZs
+ *    XYZs of the spheres
+ * @param diameterMillimeters
+ *    Diameter of the spheres in millimeters
+ * @param rgba
+ *    RGBA coloring of the spheres
+ * @param viewingFromRightFlag
+ *    True if view is right lateral or left medial (this is due to incorrect viewing that works)
+ * @return
+ *    True if drawing was successful
+ */
+bool
+GraphicsShaderSpheres::drawSpheres(const std::vector<float>& sphereXYZs,
+                                   const float diameterMillimeters,
+                                   const std::vector<uint8_t>& rgba,
+                                   const bool viewingFromRightFlag)
+{
+    const RgbaUnsignedByte unusedRGBA;
+    return drawSpheresPrivate(sphereXYZs,
+                              rgba,
+                              unusedRGBA,
+                              ColorMode::PER_SPHERE,
+                              diameterMillimeters,
+                              viewingFromRightFlag);
+}
+
+/**
  * Draw spheres at the given coordinates with the given radius and RGBA
  * @param sphereXYZs
  *    XYZs of the spheres
@@ -84,7 +112,7 @@ GraphicsShaderSpheres::drawSpheres(const std::vector<float>& sphereXYZs,
  */
 bool
 GraphicsShaderSpheres::drawSpheresPrivate(const std::vector<float>& sphereXYZs,
-                                          const std::vector<uint8_t> sphereRGBAs,
+                                          const std::vector<uint8_t>& sphereRGBAs,
                                           const RgbaUnsignedByte& oneColorRGBA,
                                           const ColorMode colorMode,
                                           const float diameterMillimeters,
@@ -105,7 +133,7 @@ GraphicsShaderSpheres::drawSpheresPrivate(const std::vector<float>& sphereXYZs,
         const float radius(diameterMillimeters / 2.0);
         std::vector<float>   centers;        // 3 floats per vertex
         std::vector<uint8_t> colors;         // 4 bytes per vertex
-        std::vector<float>   cornerData;   // 2 floats per vertex
+        std::vector<float>   cornerData;     // 2 floats per vertex
         
         bool perSphereColorFlag(false);
         switch (colorMode) {
@@ -169,9 +197,15 @@ GraphicsShaderSpheres::drawSpheresPrivate(const std::vector<float>& sphereXYZs,
         float oneColorRgbaFloat[4];
         oneColorRGBA.getRgbaAsFloat(oneColorRgbaFloat);
         
+        /*
+         * Float is passed into a shading as if lit by a simple light
+         */
+        const float shading(glIsEnabled(GL_LIGHTING)
+                            ? 1.0    /* enable shading to appear lit and has 3D shape */
+                            : 0.0);  /* flat disks */
         logOpenGLError(s_sphereDrawing, "Before uniforms");
         glUniform1f(glGetUniformLocation(programObject, "modelViewScale"), scale);
-        glUniform1f(glGetUniformLocation(programObject, "shading"), 0.0f);
+        glUniform1f(glGetUniformLocation(programObject, "shading"), shading);
         glUniform1f(glGetUniformLocation(programObject, "radius"), radius);
         glUniform1i(glGetUniformLocation(programObject, "rightViewKludgeFlag"), (viewingFromRightFlag ? 1 : 0));
         glUniform4fv(glGetUniformLocation(programObject, "fixedColor"), 1, oneColorRgbaFloat);
@@ -358,7 +392,7 @@ void main() {
 
     // Orthographic depth is linear in eye z (w == 1)
     // ndc -> normalized depth coordinate
-    float ndcZ = gl_ProjectionMatrix[2][2] * eyeZ + gl_ProjectionMatrix[3][2];
+    float ndcZ = gl_ProjectionMatrix[2][2] * eyeZ + gl_ProjectionMatrix[2][3]; // was generated this way but wrong: [3][2];
     gl_FragDepth = 0.5 * (gl_DepthRange.diff * ndcZ
                           + gl_DepthRange.near + gl_DepthRange.far);
 

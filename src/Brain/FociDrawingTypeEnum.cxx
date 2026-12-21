@@ -82,6 +82,10 @@ FociDrawingTypeEnum::initialize()
                                            "DRAW_AS_SPHERES",
                                            "Spheres"));
     
+    enumData.push_back(FociDrawingTypeEnum(DRAW_AS_SHADER_SPHERES,
+                                             "DRAW_AS_SHADER_SPHERES",
+                                             "Spheres (Fast)"));
+    
     enumData.push_back(FociDrawingTypeEnum(DRAW_AS_SQUARES,
                                            "DRAW_AS_SQUARES",
                                            "Squares"));

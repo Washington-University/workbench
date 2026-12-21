@@ -34,6 +34,7 @@
 #include "GiftiLabelTable.h"
 #include "GraphicsEngineDataOpenGL.h"
 #include "GraphicsPrimitiveV3fC4ub.h"
+#include "GraphicsShaderSpheres.h"
 #include "GroupAndNameHierarchyModel.h"
 #include "HistologySlice.h"
 #include "IdentificationWithColor.h"
@@ -341,6 +342,7 @@ BrainOpenGLFociDrawing::drawAllFoci(const DrawType drawType,
     
     bool drawAsDisksFlag(false);
     bool drawAsSpheresFlag(false);
+    bool drawAsShaderSpheresFlag(false);
     switch (fociDisplayProperties->getDrawingType(displayGroup,
                                                   fixedPipelineDrawing->windowTabIndex)) {
         case FociDrawingTypeEnum::DRAW_AS_DISKS:
@@ -348,6 +350,9 @@ BrainOpenGLFociDrawing::drawAllFoci(const DrawType drawType,
             break;
         case FociDrawingTypeEnum::DRAW_AS_SPHERES:
             drawAsSpheresFlag = true;
+            break;
+        case FociDrawingTypeEnum::DRAW_AS_SHADER_SPHERES:
+            drawAsShaderSpheresFlag = true;
             break;
         case FociDrawingTypeEnum::DRAW_AS_SQUARES:
             break;
@@ -373,6 +378,11 @@ BrainOpenGLFociDrawing::drawAllFoci(const DrawType drawType,
             break;
     }
 
+    std::vector<float> shaderSphereXYZ;
+    std::vector<uint8_t> shaderSphereRGBA;
+    
+    glPushAttrib(GL_ENABLE_BIT);
+    
     /*
      * Process each foci file
      */
@@ -521,6 +531,12 @@ BrainOpenGLFociDrawing::drawAllFoci(const DrawType drawType,
                             idPrimitive->setSphereDiameter(GraphicsPrimitive::SphereSizeType::MILLIMETERS,
                                                            focusDiameter);
                         }
+                        else if (drawAsShaderSpheresFlag) {
+                            shaderSphereXYZ.insert(shaderSphereXYZ.end(),
+                                                   xyz, xyz + 3);
+                            shaderSphereRGBA.insert(shaderSphereRGBA.end(),
+                                                    rgbaByte, rgbaByte + 4);
+                        }
                         else {
                             idPrimitive.reset(GraphicsPrimitive::newPrimitiveV3fC4ub(GraphicsPrimitive::PrimitiveType::OPENGL_POINTS));
                             idPrimitive->setPointDiameter(GraphicsPrimitive::PointSizeType::MILLIMETERS,
@@ -535,6 +551,22 @@ BrainOpenGLFociDrawing::drawAllFoci(const DrawType drawType,
             }
         }
     }
+    
+    if ( ! shaderSphereXYZ.empty()) {
+        /*
+         * No lighting, draw as disks, if this is changed
+         * light must be disabled when 'selectFlag' is true
+         * to avoid altering colors used for identification
+         */
+        glDisable(GL_LIGHTING);
+        const bool viewingFromRightFlag(false);
+        GraphicsShaderSpheres::drawSpheres(shaderSphereXYZ,
+                                           focusDiameter,
+                                           shaderSphereRGBA,
+                                           viewingFromRightFlag);
+    }
+    
+    glPopAttrib();
     
     if (selectFlag) {
         int32_t fociFileIndex = -1;

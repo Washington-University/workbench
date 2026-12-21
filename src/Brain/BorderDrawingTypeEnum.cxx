@@ -93,6 +93,10 @@ BorderDrawingTypeEnum::initialize()
                                              "DRAW_AS_POINTS_SQUARES", 
                                              "Squares"));
     
+    enumData.push_back(BorderDrawingTypeEnum(DRAW_AS_SHADER_SPHERES_AND_LINES,
+                                             "DRAW_AS_SHADER_SPHERES_AND_LINES",
+                                             "Spheres (Fast) and Lines"));
+    
     enumData.push_back(BorderDrawingTypeEnum(DRAW_AS_POINTS_AND_LINES, 
                                     "DRAW_AS_POINTS_AND_LINES", 
                                     "Spheres and Lines"));

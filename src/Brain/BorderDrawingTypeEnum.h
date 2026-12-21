@@ -45,6 +45,8 @@ public:
         DRAW_AS_POINTS_SPHERES,
         /** draw as square points */
         DRAW_AS_POINTS_SQUARES,
+        /** draw as spherical points using a shader and normal lines */
+        DRAW_AS_SHADER_SPHERES_AND_LINES,
         /** draw as points and lines */
         DRAW_AS_POINTS_AND_LINES,
         /** draw using testing mode 1*/

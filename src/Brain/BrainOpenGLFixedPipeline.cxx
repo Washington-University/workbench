@@ -383,6 +383,7 @@ BrainOpenGLFixedPipeline::projectToModelImplementation(const int32_t windowIndex
     m_brain = brain;
     m_windowIndex = windowIndex;
     m_windowUserInputMode = windowUserInputMode;
+    
     CaretAssert(m_brain);
     CaretAssert((m_windowIndex >= 0)
                 && (m_windowIndex < BrainConstants::MAXIMUM_NUMBER_OF_BROWSER_WINDOWS));
@@ -833,6 +834,7 @@ BrainOpenGLFixedPipeline::drawModelsImplementation(const int32_t windowIndex,
     m_brain = brain;
     m_windowIndex = windowIndex;
     m_windowUserInputMode = windowUserInputMode;
+    
     CaretAssert(m_brain);
     CaretAssert((m_windowIndex >= 0)
                 && (m_windowIndex < BrainConstants::MAXIMUM_NUMBER_OF_BROWSER_WINDOWS));
@@ -2119,45 +2121,6 @@ BrainOpenGLFixedPipeline::setViewportAndOrthographicProjectionForSurfaceFile(con
 {
     OrthoFitMode orthoFitMode = OrthoFitMode::SET_FROM_HEIGHT;
     CaretAssert(surfaceFile);
-//    switch (surfaceFile->getStructure()) {
-//        case StructureEnum::CORTEX_LEFT:
-//        case StructureEnum::CORTEX_RIGHT:
-//        case StructureEnum::CEREBELLUM:
-//        case StructureEnum::ACCUMBENS_LEFT:
-//        case StructureEnum::ACCUMBENS_RIGHT:
-//        case StructureEnum::ALL:
-//        case StructureEnum::ALL_GREY_MATTER:
-//        case StructureEnum::ALL_WHITE_MATTER:
-//        case StructureEnum::AMYGDALA_LEFT:
-//        case StructureEnum::AMYGDALA_RIGHT:
-//        case StructureEnum::BRAIN_STEM:
-//        case StructureEnum::CAUDATE_LEFT:
-//        case StructureEnum::CAUDATE_RIGHT:
-//        case StructureEnum::CEREBELLAR_WHITE_MATTER_LEFT:
-//        case StructureEnum::CEREBELLAR_WHITE_MATTER_RIGHT:
-//        case StructureEnum::CEREBELLUM_LEFT:
-//        case StructureEnum::CEREBELLUM_RIGHT:
-//        case StructureEnum::CEREBRAL_WHITE_MATTER_LEFT:
-//        case StructureEnum::CEREBRAL_WHITE_MATTER_RIGHT:
-//        case StructureEnum::CORTEX:
-//        case StructureEnum::DIENCEPHALON_VENTRAL_LEFT:
-//        case StructureEnum::DIENCEPHALON_VENTRAL_RIGHT:
-//        case StructureEnum::HIPPOCAMPUS_LEFT:
-//        case StructureEnum::HIPPOCAMPUS_RIGHT:
-//        case StructureEnum::HIPPOCAMPUS_DENTATE_LEFT:
-//        case StructureEnum::HIPPOCAMPUS_DENTATE_RIGHT:
-//        case StructureEnum::PALLIDUM_LEFT:
-//        case StructureEnum::PALLIDUM_RIGHT:
-//        case StructureEnum::INVALID:
-//        case StructureEnum::OTHER:
-//        case StructureEnum::OTHER_GREY_MATTER:
-//        case StructureEnum::OTHER_WHITE_MATTER:
-//        case StructureEnum::PUTAMEN_LEFT:
-//        case StructureEnum::PUTAMEN_RIGHT:
-//        case StructureEnum::THALAMUS_LEFT:
-//        case StructureEnum::THALAMUS_RIGHT:
-//            break;
-//    }
     
     glViewport(viewport[0],
                viewport[1],
@@ -4018,7 +3981,7 @@ BrainOpenGLFixedPipeline::drawBorder(const BorderDrawInfo& borderDrawInfo,
             drawLineSegments = true;
             drawSphericalPoints = true;
             break;
-        case BorderDrawingTypeEnum::DRAW_AS_TESTING_MODE_ONE:
+        case BorderDrawingTypeEnum::DRAW_AS_SHADER_SPHERES_AND_LINES:
             if (borderDrawInfo.isSelect) {
                 /*
                  * Use older spheres for SELECTION since selection is
@@ -4028,8 +3991,11 @@ BrainOpenGLFixedPipeline::drawBorder(const BorderDrawInfo& borderDrawInfo,
                 drawSphericalPoints = true;
             }
             else {
-                drawOpenGLPoints = true;
+                drawShaderSpheres = true;
             }
+            drawLineSegments  = true;
+            break;
+        case BorderDrawingTypeEnum::DRAW_AS_TESTING_MODE_ONE:
             break;
         case BorderDrawingTypeEnum::DRAW_AS_TESTING_MODE_TWO:
             break;
@@ -4423,6 +4389,18 @@ BrainOpenGLFixedPipeline::drawBorder(const BorderDrawInfo& borderDrawInfo,
     }
     else if (drawShaderSpheres) {
         glEnable(GL_DEPTH_TEST);
+
+        if (borderDrawInfo.isSelect) {
+            /*
+             * Lighting must be off for identication as the lighting will
+             * alter the border color that is used for identification
+             */
+            glDisable(GL_LIGHTING);
+        }
+        else {
+            glEnable(GL_LIGHTING);
+        }
+        
         testForOpenGLError("Before GraphicsShaderSpheres::drawSpheres()");
         RgbaUnsignedByte rgba(solidColorRGBA);
         GraphicsShaderSpheres::drawSpheres(shaderPointsXYZ,
@@ -4570,6 +4548,7 @@ BrainOpenGLFixedPipeline::drawSurfaceFoci(Surface* surface)
     
     const bool doClipping = isFeatureClippingEnabled();
     
+    bool shaderSphereFlag(false);
     bool lightingOnFlag = false;
     std::unique_ptr<GraphicsPrimitiveV3fC4ub> fociPrimitive;
     switch (fociDisplayProperties->getDrawingType(displayGroup,
@@ -4583,6 +4562,10 @@ BrainOpenGLFixedPipeline::drawSurfaceFoci(Surface* surface)
             fociPrimitive.reset(GraphicsPrimitive::newPrimitiveV3fC4ub(GraphicsPrimitive::PrimitiveType::SPHERES));
             fociPrimitive->setSphereDiameter(GraphicsPrimitive::SphereSizeType::MILLIMETERS, focusDiameter);
             lightingOnFlag = true;
+            break;
+        case FociDrawingTypeEnum::DRAW_AS_SHADER_SPHERES:
+            lightingOnFlag = true;
+            shaderSphereFlag = true;
             break;
         case FociDrawingTypeEnum::DRAW_AS_SQUARES:
             fociPrimitive.reset(GraphicsPrimitive::newPrimitiveV3fC4ub(GraphicsPrimitive::PrimitiveType::OPENGL_POINTS));
@@ -4615,6 +4598,9 @@ BrainOpenGLFixedPipeline::drawSurfaceFoci(Surface* surface)
         flatBumpUpFlag = true;
     }
 
+    std::vector<float> shaderSphereXYZ;
+    std::vector<uint8_t> shaderSphereRGBA;
+    
     const int32_t numFociFiles = m_brain->getNumberOfFociFiles();
     for (int32_t i = 0; i < numFociFiles; i++) {
         FociFile* fociFile = m_brain->getFociFile(i);
@@ -4747,6 +4733,28 @@ BrainOpenGLFixedPipeline::drawSurfaceFoci(Surface* surface)
                 }
 
                 if (drawIt) {
+                    /*
+                     * Set to focus index for debugging
+                     */
+                    if (j == -1) {
+                        float ortho[16];
+                        glGetFloatv(GL_PROJECTION_MATRIX, ortho);
+                        
+                        float mv[16];
+                        glGetFloatv(GL_MODELVIEW_MATRIX, mv);
+                        std::cout << "   Focus Ortho: " << AString::fromNumbers(ortho, 16, ",", 6) << std::endl;
+                        std::cout << "   Focus MV:    " << AString::fromNumbers(mv, 16, ",", 6) << std::endl;
+                        
+                        const float m22 = ortho[10];
+                        const float m23 = ortho[14];
+                        if (m22 != 0.0) {
+                            const float nearVal((m23 + 1.0f) / m22);
+                            const float farVal((m23 - 1.0f) / m22);
+                            std::cout << "   Near: " << nearVal << ", Far: " << farVal << std::endl;
+                        }
+                        std::cout << "   Focus XYZ: " << AString::fromNumbers(xyz, 3) << std::endl;
+                    }
+                    
                     if (isSelect) {
                         uint8_t idRGBA[4];
                         this->colorIdentification->addItem(idRGBA,
@@ -4755,7 +4763,15 @@ BrainOpenGLFixedPipeline::drawSurfaceFoci(Surface* surface)
                                                            j, /* focus index */
                                                            k);/* projection index */
                         idRGBA[3] = 255;
-                        fociPrimitive->addVertex(xyz, idRGBA);
+                        if (shaderSphereFlag) {
+                            shaderSphereXYZ.insert(shaderSphereXYZ.end(),
+                                                   xyz, xyz + 3);
+                            shaderSphereRGBA.insert(shaderSphereRGBA.end(),
+                                                    idRGBA, idRGBA + 4);
+                        }
+                        else {
+                            fociPrimitive->addVertex(xyz, idRGBA);
+                        }
                     }
                     else {
                         const uint8_t rgbaByte[4] = {
@@ -4767,7 +4783,15 @@ BrainOpenGLFixedPipeline::drawSurfaceFoci(Surface* surface)
                         if (flatBumpUpFlag) {
                             xyz[2] = 1.0;
                         }
-                        fociPrimitive->addVertex(xyz, rgbaByte);
+                        if (shaderSphereFlag) {
+                            shaderSphereXYZ.insert(shaderSphereXYZ.end(),
+                                                   xyz, xyz + 3);
+                            shaderSphereRGBA.insert(shaderSphereRGBA.end(),
+                                                    rgbaByte, rgbaByte + 4);
+                        }
+                        else {
+                            fociPrimitive->addVertex(xyz, rgbaByte);
+                        }
                     }
                 }
             }
@@ -4783,7 +4807,13 @@ BrainOpenGLFixedPipeline::drawSurfaceFoci(Surface* surface)
         disableLighting();
     }
     
-    if (fociPrimitive) {
+    if (shaderSphereFlag) {
+        GraphicsShaderSpheres::drawSpheres(shaderSphereXYZ,
+                                           focusDiameter,
+                                           shaderSphereRGBA,
+                                           isViewingFromRight());
+    }
+    else if (fociPrimitive) {
         if (fociPrimitive->isValid()) {
             GraphicsEngineDataOpenGL::draw(fociPrimitive.get());
         }
@@ -4860,19 +4890,7 @@ BrainOpenGLFixedPipeline::drawSurfaceBorders(Surface* surface)
     
     float ortho16[16];
     glGetFloatv(GL_PROJECTION_MATRIX, ortho16);
-    bool viewingFromRightFlag(false);
-    if (ortho16[10] != 0.0) {
-//        const float near(( 1.0 + ortho16[14]) / ortho16[10]);
-//        const float far( (-1.0 + ortho16[14]) / ortho16[10]);
-//        if (near > far) {
-//            viewingFromRightFlag = true;
-//        }
-        const float left( (-1.0 - ortho16[12]) / ortho16[0]);
-        const float right(( 1.0 - ortho16[12]) / ortho16[0]);
-        if (left > right) {
-            viewingFromRightFlag = true;
-        }
-    }
+    const bool viewingFromRightFlag(isViewingFromRight());
     
     Brain* brain = surface->getBrainStructure()->getBrain();
     const DisplayPropertiesBorders* borderDisplayProperties = brain->getDisplayPropertiesBorders();
@@ -7427,6 +7445,7 @@ BrainOpenGLFixedPipeline::drawSurfaceMontageModel(BrowserTabContent* browserTabC
     
     const int32_t numberOfViewports = static_cast<int32_t>(montageViewports.size());
     for (int32_t ivp = 0; ivp < numberOfViewports; ivp++) {
+        glPushAttrib(GL_ALL_ATTRIB_BITS);
         SurfaceMontageViewport* mvp = montageViewports[ivp];
         const float* nodeColoringRGBA = this->surfaceNodeColoring->colorSurfaceNodes(surfaceMontageModel,
                                                                                      mvp->getSurface(),
@@ -7507,6 +7526,44 @@ BrainOpenGLFixedPipeline::drawSurfaceMontageModel(BrowserTabContent* browserTabC
             drawSurfaceFiberTrajectories(structure);
         }
 
+        switch (mvp->getProjectionViewType()) {
+            case ProjectionViewTypeEnum::PROJECTION_VIEW_CEREBELLUM_ANTERIOR:
+                break;
+            case ProjectionViewTypeEnum::PROJECTION_VIEW_CEREBELLUM_DORSAL:
+                break;
+            case ProjectionViewTypeEnum::PROJECTION_VIEW_CEREBELLUM_POSTERIOR:
+                break;
+            case ProjectionViewTypeEnum::PROJECTION_VIEW_CEREBELLUM_VENTRAL:
+                break;
+            case ProjectionViewTypeEnum::PROJECTION_VIEW_CEREBELLUM_FLAT_SURFACE:
+                break;
+            case ProjectionViewTypeEnum::PROJECTION_VIEW_LEFT_LATERAL:
+                break;
+            case ProjectionViewTypeEnum::PROJECTION_VIEW_LEFT_MEDIAL:
+                break;
+            case ProjectionViewTypeEnum::PROJECTION_VIEW_LEFT_FLAT_SURFACE:
+                break;
+            case ProjectionViewTypeEnum::PROJECTION_VIEW_LEFT_FLAT_DENTATE_SURFACE:
+                break;
+            case ProjectionViewTypeEnum::PROJECTION_VIEW_RIGHT_LATERAL:
+                break;
+            case ProjectionViewTypeEnum::PROJECTION_VIEW_RIGHT_MEDIAL:
+                break;
+            case ProjectionViewTypeEnum::PROJECTION_VIEW_RIGHT_FLAT_SURFACE:
+                break;
+            case ProjectionViewTypeEnum::PROJECTION_VIEW_RIGHT_FLAT_DENTATE_SURFACE:
+                break;
+        }
+        
+        const bool debugFlag(true);
+        if (debugFlag) {
+            float ortho[16];
+            glGetFloatv(GL_PROJECTION_MATRIX, ortho);
+            
+            float mv[16];
+            glGetFloatv(GL_MODELVIEW_MATRIX, mv);
+        }
+
         const bool depthTestingEnabled(true);
         this->drawSurface(mvp->getSurface(),
                           SurfaceTabType::SURFACE_MONTAGE,
@@ -7529,6 +7586,8 @@ BrainOpenGLFixedPipeline::drawSurfaceMontageModel(BrowserTabContent* browserTabC
 
             drawSurfaceFiberTrajectories(structure);
         }
+        
+        glPopAttrib();
     }
     
     glViewport(savedVP[0],
@@ -7987,10 +8046,6 @@ BrainOpenGLFixedPipeline::drawSurfaceMontageModelCompactVertical(BrowserTabConte
     
     return true;
 }
-
-
-
-
 
 /**
  * Draw the surface montage model in a compact layout (removes space between adjacent surfaces)
@@ -11180,5 +11235,28 @@ BrainOpenGLFixedPipeline::VolumeDrawInfo::VolumeDrawInfo(CaretMappableDataFile* 
             this->volumeType = vf->getType();
         }
     }
+}
+
+/**
+ * @return True if ortho projection is viewing from right.
+ * Note that the viewing transformation and orthographic
+ * projection should be updated so that this is not needed.
+ */
+bool
+BrainOpenGLFixedPipeline::isViewingFromRight()
+{
+    bool viewingFromRightFlag(false);
+    
+    float ortho16[16];
+    glGetFloatv(GL_PROJECTION_MATRIX, ortho16);
+    if (ortho16[10] != 0.0) {
+        const float left( (-1.0 - ortho16[12]) / ortho16[0]);
+        const float right(( 1.0 - ortho16[12]) / ortho16[0]);
+        if (left > right) {
+            viewingFromRightFlag = true;
+        }
+    }
+    
+    return viewingFromRightFlag;
 }
 

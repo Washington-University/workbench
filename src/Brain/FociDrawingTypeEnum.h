@@ -39,6 +39,8 @@ public:
         DRAW_AS_DISKS,
         /** Draw as spheres */
         DRAW_AS_SPHERES,
+        /** Draw as spheres with shader */
+        DRAW_AS_SHADER_SPHERES,
         /** Draw as squares*/
         DRAW_AS_SQUARES
     };

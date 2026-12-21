@@ -38,6 +38,11 @@ namespace caret {
                                 const RgbaUnsignedByte& rgba,
                                 const bool viewingFromRightFlag);
         
+        static bool drawSpheres(const std::vector<float>& sphereXYZs,
+                                const float diameterMillimeters,
+                                const std::vector<uint8_t>& sphereRGBAs,
+                                const bool viewingFromRightFlag);
+        
         static void deleteShaderSphere();
         
         virtual ~GraphicsShaderSpheres();
@@ -70,7 +75,7 @@ namespace caret {
         GraphicsShaderSpheres();
         
         static bool drawSpheresPrivate(const std::vector<float>& sphereXYZs,
-                                       const std::vector<uint8_t> sphereRGBAs,
+                                       const std::vector<uint8_t>& sphereRGBAs,
                                        const RgbaUnsignedByte& rgba,
                                        const ColorMode colorMode,
                                        const float diameterMillimeters,
