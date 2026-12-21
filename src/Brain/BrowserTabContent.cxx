@@ -3374,7 +3374,7 @@ BrowserTabContent::getScaling() const
 void
 BrowserTabContent::setScaling(const float scaling)
 {
-    return getViewingTransformation()->setScaling(scaling);
+    getViewingTransformation()->setScaling(scaling);
     updateYokedModelBrowserTabs();
 }
 
