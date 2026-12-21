@@ -733,6 +733,11 @@ void
 NeuroglancerAnnotationFile::updateDisplayedAnnotations()
 {
     m_labelTreeModel->updateCheckedStatusOfAllChildren();
+    
+    std::vector<const NeuroglancerPropertyInfo*> allPropInfos(getAllPropertyInfos());
+    for (auto& ann : m_annotations) {
+        ann->updateDisplayedStatus(allPropInfos);
+    }
 }
 
 void
@@ -746,7 +751,7 @@ NeuroglancerAnnotationFile::updateAnnotationsXYZ()
     for (auto& ann : m_annotations) {
         ann->updateXYZ(m_ijkToXyzTransformationMatrix);
     }
-    
+
     printDebugAnnotations();
 }
 
