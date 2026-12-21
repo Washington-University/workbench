@@ -161,7 +161,7 @@ namespace
         float m_weightsum;
     };
 
-    void processColumn(float* colScratch, const int& numNodes, const float* myInputData, vector<pair<int, int> > myNearest)
+    void processColumn(float* colScratch, const int& numNodes, const float* myInputData, const vector<pair<int, int> >& myNearest)
     {
         for (int i = 0; i < numNodes; ++i)
         {
@@ -182,7 +182,7 @@ namespace
         }
     }
 
-    void processColumn(float* colScratch, const int& numNodes, const float* myInputData, vector<pair<int, StencilElem> > myStencils)
+    void processColumn(float* colScratch, const int& numNodes, const float* myInputData, const vector<pair<int, StencilElem> >& myStencils)
     {
         for (int i = 0; i < numNodes; ++i)
         {
