@@ -116,7 +116,8 @@ namespace caret {
 
         const ChartTwoHistogramContentTypeEnum::Enum m_histogramContentType;
         
-        typedef std::map<int32_t, std::unique_ptr<HistogramPrimitives>> MapIndexPrimitiveContainer;
+        /** key is map index and 'use data from all maps' */
+        typedef std::map<std::pair<int32_t, bool>, std::unique_ptr<HistogramPrimitives>> MapIndexPrimitiveContainer;
         
         MapIndexPrimitiveContainer m_mapHistogramPrimitives;
         
