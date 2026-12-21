@@ -329,6 +329,13 @@ OmeDataSet::readSlice(const int64_t sliceIndex) const
                                                    ("Invalid slice index=" + QString::number(sliceIndex)),
                                                    false);
     }
+    const int64_t numberOfChannels(getNumberOfChannels());
+    if ((numberOfChannels != 3)
+        && (numberOfChannels != 4)) {
+        return FunctionResultValue<OmeImage*>(NULL,
+                                              "Number of channels in OME-ZARR file must be 3 or 4.",
+                                              false);
+    }
     if ( ! m_zarrImageReader) {
         return FunctionResultValue<OmeImage*>(NULL,
                                                    ("ZarrImageReader in OmeDataSet is invalid."),
@@ -386,6 +393,13 @@ OmeDataSet::readSlicePixel(const int64_t sliceIndex,
                                               ("Invalid slice index=" + QString::number(sliceIndex)),
                                               false);
     }
+    const int64_t numberOfChannels(getNumberOfChannels());
+    if ((numberOfChannels != 3)
+        && (numberOfChannels != 4)) {
+        return FunctionResultValue<std::array<uint8_t, 4>>(rgba,
+                                              "Number of channels in OME-ZARR file must be 3 or 4.",
+                                              false);
+    }
     if ( ! m_zarrImageReader) {
         return FunctionResultValue<std::array<uint8_t, 4>>(rgba,
                                               ("ZarrImageReader in OmeDataSet is invalid."),
@@ -419,7 +433,7 @@ OmeDataSet::readSlicePixel(const int64_t sliceIndex,
         rgba[0] = *iter++;
         rgba[1] = *iter++;
         rgba[2] = *iter++;
-        rgba[3] = *iter++;
+        rgba[3] = ((numberOfChannels == 4) ? *iter++ : 255);
         delete dataRead;
 
         return FunctionResultValue<std::array<uint8_t, 4>>(rgba,

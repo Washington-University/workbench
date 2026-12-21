@@ -158,6 +158,14 @@ OmeImage::getElement(const int64_t xIndex,
 {
     uint8_t value(0);
     
+    if ((channelIndex == 3)
+        && (m_dimensionSizes.getSizeChannels() == 3)) {
+        /*
+         * Image is RGB, so alpha is opaque
+         */
+        return 255;
+    }
+    
     std::vector<uint64_t> dataIndices;
     if (elementIndicesToDataIndices(xIndex, 
                                     yIndex,
@@ -281,7 +289,7 @@ OmeImage::getDataForOpenGLTexture() const
     const int64_t numX(m_dimensionSizes.getSizeX());
     const int64_t numY(m_dimensionSizes.getSizeY());
     const int64_t numZ(m_dimensionSizes.getSizeZ());
-    const int64_t numChannels(m_dimensionSizes.getSizeChannels());
+    const int64_t numChannels(4); /* output is always RGBA */
     
     const int64_t numData(numX * numY * numZ * numChannels);
     uint8_t* rgba = new uint8_t[numData];
