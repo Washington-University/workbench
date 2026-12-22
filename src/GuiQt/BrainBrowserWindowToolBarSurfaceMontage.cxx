@@ -110,6 +110,19 @@ m_parentToolBar(parentToolBar)
     WuQMacroManager::instance()->addMacroSupportToObject(m_compactLayoutCheckBox,
                                                          "Select surface montage compact layout");
     
+    m_keepLayersCheckBox = new QCheckBox("Keep Layers");
+    WuQtUtilities::setWordWrappedToolTip(m_keepLayersCheckBox,
+                                         "When checked, switching between Cerebral Cortex and Flat Maps, or between "
+                                         "Hippocampus and Hippocampus Flat Maps, keeps the layers (files, maps, "
+                                         "opacity, and on/off status) that are displayed.  "
+                                         "When not checked, each configuration has its own layers.");
+    QObject::connect(m_keepLayersCheckBox, &QCheckBox::clicked,
+                     this, &BrainBrowserWindowToolBarSurfaceMontage::keepLayersCheckBoxClicked);
+    m_keepLayersCheckBox->setObjectName(objectNamePrefix
+                                        + ":SurfaceMontageKeepLayers");
+    WuQMacroManager::instance()->addMacroSupportToObject(m_keepLayersCheckBox,
+                                                         "Select keep surface montage layers when switching configuration");
+    
     m_cerebellarComponent = new SurfaceMontageCerebellarComponent(this,
                                                                   objectNamePrefix);
     
@@ -133,6 +146,8 @@ m_parentToolBar(parentToolBar)
     configOrientationLayout->addWidget(m_surfaceMontageLayoutOrientationEnumComboBox->getWidget());
     configOrientationLayout->addSpacing(10);
     configOrientationLayout->addWidget(m_compactLayoutCheckBox);
+    configOrientationLayout->addSpacing(10);
+    configOrientationLayout->addWidget(m_keepLayersCheckBox);
     configOrientationLayout->addStretch();
     
     m_stackedWidget = new QStackedWidget();
@@ -210,6 +225,26 @@ BrainBrowserWindowToolBarSurfaceMontage::compactLayoutCheckBoxClicked(bool check
 }
 
 /**
+ * Called when keep layers checkbox is clicked
+ * @param checked
+ *    New checked status
+ */
+void
+BrainBrowserWindowToolBarSurfaceMontage::keepLayersCheckBoxClicked(bool checked)
+{
+    BrowserTabContent* btc = m_parentToolBar->getTabContentFromSelectedTab();
+    if (btc == NULL) {
+        return;
+    }
+    ModelSurfaceMontage* msm = btc->getDisplayedSurfaceMontageModel();
+    if (msm == NULL) {
+        return;
+    }
+    msm->setKeepLayersWhenSwitchingConfiguration(btc->getTabNumber(),
+                                                 checked);
+}
+
+/**
  * Update the surface montage options widget.
  *
  * @param browserTabContent
@@ -253,6 +288,7 @@ BrainBrowserWindowToolBarSurfaceMontage::updateContent(BrowserTabContent* browse
     m_surfaceMontageLayoutOrientationEnumComboBox->setSelectedItem<SurfaceMontageLayoutOrientationEnum,SurfaceMontageLayoutOrientationEnum::Enum>(selectedConfiguration->getLayoutOrientation());
     
     m_compactLayoutCheckBox->setChecked(selectedConfiguration->isCompactLayout());
+    m_keepLayersCheckBox->setChecked(msm->isKeepLayersWhenSwitchingConfiguration(tabIndex));
     
     switch (msm->getSelectedConfigurationType(tabIndex)) {
         case SurfaceMontageConfigurationTypeEnum::CEREBELLAR_CORTEX_CONFIGURATION:

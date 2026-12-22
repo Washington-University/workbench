@@ -78,6 +78,17 @@ namespace caret {
                                           const SurfaceMontageConfigurationTypeEnum::Enum configurationType);
         
         SurfaceMontageConfigurationAbstract* getSelectedConfiguration(const int32_t tabIndex);
+
+        SurfaceMontageConfigurationAbstract* getConfigurationOfType(const int32_t tabIndex,
+                                                                    const SurfaceMontageConfigurationTypeEnum::Enum configurationType);
+
+        bool isKeepLayersWhenSwitchingConfiguration(const int32_t tabIndex) const;
+        
+        void setKeepLayersWhenSwitchingConfiguration(const int32_t tabIndex,
+                                                     const bool status);
+        
+        static bool isOverlayCopyConfigurationPair(const SurfaceMontageConfigurationTypeEnum::Enum typeOne,
+                                                   const SurfaceMontageConfigurationTypeEnum::Enum typeTwo);
         
         const SurfaceMontageConfigurationAbstract* getSelectedConfiguration(const int32_t tabIndex) const;
         
@@ -135,6 +146,9 @@ namespace caret {
         SurfaceMontageConfigurationHippocampusFlatMaps* m_hippocampusFlatMapsConfiguration[BrainConstants::MAXIMUM_NUMBER_OF_BROWSER_TABS];
         
         mutable SurfaceMontageConfigurationTypeEnum::Enum m_selectedConfigurationType[BrainConstants::MAXIMUM_NUMBER_OF_BROWSER_TABS];
+        
+        /** Copy the layers when switching between cortex and flat map (or hippocampus and its flat map) configurations */
+        bool m_keepLayersWhenSwitchingConfiguration[BrainConstants::MAXIMUM_NUMBER_OF_BROWSER_TABS];
     };
 
 } // namespace
