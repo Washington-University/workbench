@@ -23,6 +23,8 @@
 #include "GraphicsShaderSpheres.h"
 #undef __GRAPHICS_SHADER_SPHERES_DECLARE__
 
+#include <cmath>
+
 #include "CaretAssert.h"
 #include "CaretLogger.h"
 #include "GraphicsShapeOptimizedDrawing.h"

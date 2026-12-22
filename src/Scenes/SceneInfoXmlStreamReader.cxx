@@ -112,6 +112,10 @@ SceneInfoXmlStreamReader::readSceneInfo(QXmlStreamReader& xmlReader,
                         dateTime = QDateTime::fromString(dateTimeText,
                                                          SceneInfo::getDataTimeFormatForFileReadingSaving());
                         if (dateTime.isValid()) {
+                            /*
+                             * setTimeSpec() is deprecated but must be used for
+                             * compatibility with Qt 5.
+                             */
                             dateTime.setTimeSpec(Qt::UTC);
                         }
                         else {
@@ -128,6 +132,10 @@ SceneInfoXmlStreamReader::readSceneInfo(QXmlStreamReader& xmlReader,
                         dateTime = QDateTime::fromString(dateTimeText,
                                                          SceneInfo::getDataTimeFormatForFileReadingSaving());
                         if (dateTime.isValid()) {
+                            /*
+                             * setTimeSpec() is deprecated but must be used for
+                             * compatibility with Qt 5.
+                             */
                             dateTime.setTimeSpec(Qt::UTC);
                         }
                         else {
