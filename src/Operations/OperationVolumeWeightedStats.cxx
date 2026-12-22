@@ -19,6 +19,7 @@
 /*LICENSE_END*/
 
 #include "OperationVolumeWeightedStats.h"
+#include "FloatOutputFormat.h"
 #include "OperationException.h"
 
 #include "CaretHeap.h"
@@ -383,7 +384,7 @@ void OperationVolumeWeightedStats::useParameters(OperationParameters* myParams, 
                 result = doOperationSingleWeight(input->getFrame(i), constWeight, frameSize, myop, roiData, argument);
             }
             stringstream resultsstr;
-            resultsstr << setprecision(7) << result;
+            resultsstr << floatToShortestText(result); //was setprecision(7), which does not identify the float exactly
             cout << resultsstr.str();
         } else {
             if (matchSubvolWeights)
@@ -401,7 +402,7 @@ void OperationVolumeWeightedStats::useParameters(OperationParameters* myParams, 
                     result = doOperationSingleWeight(input->getFrame(i), constWeight, frameSize, myop, roiData, argument);
                 }
                 stringstream resultsstr;
-                resultsstr << setprecision(7) << result;
+                resultsstr << floatToShortestText(result); //was setprecision(7), which does not identify the float exactly
                 if (j != 0) cout << "\t";
                 cout << resultsstr.str();
             }

@@ -19,6 +19,7 @@
 /*LICENSE_END*/
 
 #include "OperationCiftiWeightedStats.h"
+#include "FloatOutputFormat.h"
 #include "OperationException.h"
 
 #include "CaretHeap.h"
@@ -435,7 +436,7 @@ void OperationCiftiWeightedStats::useParameters(OperationParameters* myParams, P
                                                 roiData.data() + myModels[j].m_indexStart,
                                                 argument);
                             stringstream resultsstr;
-                            resultsstr << setprecision(7) << result;
+                            resultsstr << floatToShortestText(result); //was setprecision(7), which does not identify the float exactly
                             cout << resultsstr.str();
                         } else {
                             for (int k = 0; k < numRoiCols; ++k)
@@ -448,7 +449,7 @@ void OperationCiftiWeightedStats::useParameters(OperationParameters* myParams, P
                                                     roiData.data() + myModels[j].m_indexStart,
                                                     argument);
                                 stringstream resultsstr;
-                                resultsstr << setprecision(7) << result;
+                                resultsstr << floatToShortestText(result); //was setprecision(7), which does not identify the float exactly
                                 if (k != 0) cout << "\t";
                                 cout << resultsstr.str();
                             }
@@ -461,7 +462,7 @@ void OperationCiftiWeightedStats::useParameters(OperationParameters* myParams, P
                                             NULL,
                                             argument);
                         stringstream resultsstr;
-                        resultsstr << setprecision(7) << result;
+                        resultsstr << floatToShortestText(result); //was setprecision(7), which does not identify the float exactly
                         cout << resultsstr.str();
                     }
                     cout << endl;
@@ -489,7 +490,7 @@ void OperationCiftiWeightedStats::useParameters(OperationParameters* myParams, P
                         }
                         float result = doOperation(volData.data(), weightVolData.data(), mapSize, myop, roiVolData.data(), argument);
                         stringstream resultsstr;
-                        resultsstr << setprecision(7) << result;
+                        resultsstr << floatToShortestText(result); //was setprecision(7), which does not identify the float exactly
                         cout << resultsstr.str();
                     } else {
                         for (int k = 0; k < numRoiCols; ++k)
@@ -501,7 +502,7 @@ void OperationCiftiWeightedStats::useParameters(OperationParameters* myParams, P
                             }
                             float result = doOperation(volData.data(), weightVolData.data(), mapSize, myop, roiVolData.data(), argument);
                             stringstream resultsstr;
-                            resultsstr << setprecision(7) << result;
+                            resultsstr << floatToShortestText(result); //was setprecision(7), which does not identify the float exactly
                             if (k != 0) cout << "\t";
                             cout << resultsstr.str();
                         }
@@ -509,7 +510,7 @@ void OperationCiftiWeightedStats::useParameters(OperationParameters* myParams, P
                 } else {
                     float result = doOperation(volData.data(), weightVolData.data(), mapSize, myop, NULL, argument);
                     stringstream resultsstr;
-                    resultsstr << setprecision(7) << result;
+                    resultsstr << floatToShortestText(result); //was setprecision(7), which does not identify the float exactly
                     cout << resultsstr.str();
                 }
                 cout << endl;
@@ -530,7 +531,7 @@ void OperationCiftiWeightedStats::useParameters(OperationParameters* myParams, P
                     myRoi->getColumn(roiData.data(), i);//retrieve the roi data once per map with match maps
                     float result = doOperation(inColumn.data(), combinedWeights.data(), colLength, myop, roiData.data(), argument);
                     stringstream resultsstr;
-                    resultsstr << setprecision(7) << result;
+                    resultsstr << floatToShortestText(result); //was setprecision(7), which does not identify the float exactly
                     cout << resultsstr.str();
                 } else {
                     for (int k = 0; k < numRoiCols; ++k)
@@ -538,7 +539,7 @@ void OperationCiftiWeightedStats::useParameters(OperationParameters* myParams, P
                         myRoi->getColumn(roiData.data(), k);
                         float result = doOperation(inColumn.data(), combinedWeights.data(), colLength, myop, roiData.data(), argument);
                         stringstream resultsstr;
-                        resultsstr << setprecision(7) << result;
+                        resultsstr << floatToShortestText(result); //was setprecision(7), which does not identify the float exactly
                         if (k != 0) cout << "\t";
                         cout << resultsstr.str();
                     }
@@ -546,7 +547,7 @@ void OperationCiftiWeightedStats::useParameters(OperationParameters* myParams, P
             } else {
                 float result = doOperation(inColumn.data(), combinedWeights.data(), colLength, myop, NULL, argument);
                 stringstream resultsstr;
-                resultsstr << setprecision(7) << result;
+                resultsstr << floatToShortestText(result); //was setprecision(7), which does not identify the float exactly
                 cout << resultsstr.str();
             }
             cout << endl;

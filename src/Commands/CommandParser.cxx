@@ -730,37 +730,37 @@ void CommandParser::provenanceAfterOperation(const vector<OutputAssoc>& outAssoc
             case OperationParametersEnum::BORDER:
             {
                 BorderFile* myFile = ((BorderParameter*)myParam)->m_parameter;
-                md = myFile->getFileMetaData();
+                if (myFile != NULL) md = myFile->getFileMetaData();//writeOutput() uses lazyGet() for outputs an operation did not create, so don't crash here first
                 break;
             }
             case OperationParametersEnum::FOCI:
             {
                 FociFile* myFile = ((FociParameter*)myParam)->m_parameter;
-                md = myFile->getFileMetaData();
+                if (myFile != NULL) md = myFile->getFileMetaData();//writeOutput() uses lazyGet() for outputs an operation did not create, so don't crash here first
                 break;
             }
             case OperationParametersEnum::LABEL:
             {
                 LabelFile* myFile = ((LabelParameter*)myParam)->m_parameter;
-                md = myFile->getFileMetaData();
+                if (myFile != NULL) md = myFile->getFileMetaData();//writeOutput() uses lazyGet() for outputs an operation did not create, so don't crash here first
                 break;
             }
             case OperationParametersEnum::METRIC:
             {
                 MetricFile* myFile = ((MetricParameter*)myParam)->m_parameter;
-                md = myFile->getFileMetaData();
+                if (myFile != NULL) md = myFile->getFileMetaData();//writeOutput() uses lazyGet() for outputs an operation did not create, so don't crash here first
                 break;
             }
             case OperationParametersEnum::SURFACE:
             {
                 SurfaceFile* myFile = ((SurfaceParameter*)myParam)->m_parameter;
-                md = myFile->getFileMetaData();
+                if (myFile != NULL) md = myFile->getFileMetaData();//writeOutput() uses lazyGet() for outputs an operation did not create, so don't crash here first
                 break;
             }
             case OperationParametersEnum::VOLUME:
             {
                 VolumeFile* myFile = ((VolumeParameter*)myParam)->m_parameter;
-                md = myFile->getFileMetaData();
+                if (myFile != NULL) md = myFile->getFileMetaData();//writeOutput() uses lazyGet() for outputs an operation did not create, so don't crash here first
                 break;
             }
             default:

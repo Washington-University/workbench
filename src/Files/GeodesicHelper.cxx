@@ -1359,18 +1359,25 @@ int32_t GeodesicHelper::getClosestNodeInRoi(const int32_t& root, const char* roi
 
 void GeodesicHelper::getGeoFromNodeList(const set<int32_t>& startList, vector<float>& valuesOut, vector<int32_t>* parentsOut, const bool smoothFlag)
 {
-    if (startList.size() < 1)
-    {
-        CaretAssert(false);
-        return;
-    }
+    bool validFlag = (startList.size() > 0);
     for (auto i : startList)
     {
-        if (i < 0 || i > numNodes)
+        if (i < 0 || i >= numNodes)//was 'i > numNodes', which accepted numNodes
         {
-            CaretAssert(false);
-            return;
+            validFlag = false;
         }
+    }
+    if (!validFlag)
+    {
+        CaretAssert(false);
+        //callers use valuesOut (and parentsOut) as numNodes elements, so size them even on failure
+        //(previously they were left as is, e.g. empty, and callers read past the end)
+        valuesOut.assign(numNodes, -1.0f);
+        if (parentsOut != NULL)
+        {
+            parentsOut->assign(numNodes, -1);
+        }
+        return;
     }
     CaretMutexLocker locked(&inUse);//let sanity checks fail without locking
     float* temp = output;

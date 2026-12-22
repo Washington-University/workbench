@@ -19,6 +19,7 @@
 /*LICENSE_END*/
 
 #include "OperationVolumeStats.h"
+#include "FloatOutputFormat.h"
 #include "OperationException.h"
 
 #include "ReductionOperation.h"
@@ -202,7 +203,7 @@ void OperationVolumeStats::useParameters(OperationParameters* myParams, Progress
                 result = percentile(input->getFrame(i), frameSize, percent, roiData);
             }
             stringstream resultsstr;
-            resultsstr << setprecision(7) << result;
+            resultsstr << floatToShortestText(result); //was setprecision(7), which does not identify the float exactly
             cout << resultsstr.str();
         } else {
             const float* roiData = NULL;
@@ -218,7 +219,7 @@ void OperationVolumeStats::useParameters(OperationParameters* myParams, Progress
                     result = percentile(input->getFrame(i), frameSize, percent, roiData);
                 }
                 stringstream resultsstr;
-                resultsstr << setprecision(7) << result;
+                resultsstr << floatToShortestText(result); //was setprecision(7), which does not identify the float exactly
                 if (j != 0) cout << "\t";
                 cout << resultsstr.str();
             }

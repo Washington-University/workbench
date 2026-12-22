@@ -19,6 +19,7 @@
 /*LICENSE_END*/
 
 #include "OperationMetricVertexSum.h"
+#include "FloatOutputFormat.h"
 #include "OperationException.h"
 
 #include "MetricFile.h"
@@ -128,7 +129,7 @@ void OperationMetricVertexSum::useParameters(OperationParameters* myParams, Prog
                     }
                 }
                 stringstream s;
-                s << std::setprecision(7) << accum;
+                s << floatToShortestText(float(accum)); //was setprecision(7); data are float32
                 cout << s.str() << endl;
             }
         } else {
@@ -142,7 +143,7 @@ void OperationMetricVertexSum::useParameters(OperationParameters* myParams, Prog
                 }
             }
             stringstream s;
-            s << std::setprecision(7) << accum;
+            s << floatToShortestText(float(accum)); //was setprecision(7); data are float32
             cout << s.str() << endl;
         }
     } else {
@@ -161,7 +162,7 @@ void OperationMetricVertexSum::useParameters(OperationParameters* myParams, Prog
                     }
                 }
                 stringstream s;
-                s << std::setprecision(7) << accum;
+                s << floatToShortestText(float(accum)); //was setprecision(7); data are float32
                 cout << s.str() << endl;
             }
         } else {
@@ -175,7 +176,7 @@ void OperationMetricVertexSum::useParameters(OperationParameters* myParams, Prog
                 }
             }
             stringstream s;
-            s << std::setprecision(7) << accum;
+            s << floatToShortestText(float(accum)); //was setprecision(7); data are float32
             cout << s.str() << endl;
         }
     }

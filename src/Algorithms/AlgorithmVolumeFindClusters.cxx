@@ -58,7 +58,7 @@ OperationParameters* AlgorithmVolumeFindClusters::getParameters()
     ret->createOptionalParameter(5, "-less-than", "find values less than <value-threshold>, rather than greater");
     
     OptionalParameter* roiOption = ret->createOptionalParameter(6, "-roi", "select a region of interest");
-    roiOption->addMetricParameter(1, "roi-volume", "the roi, as a volume file");
+    roiOption->addVolumeParameter(1, "roi-volume", "the roi, as a volume file");
     
     OptionalParameter* subvolSelect = ret->createOptionalParameter(7, "-subvolume", "select a single subvolume");
     subvolSelect->addStringParameter(1, "subvol", "the subvolume number or name");

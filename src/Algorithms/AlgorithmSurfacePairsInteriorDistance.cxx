@@ -19,6 +19,7 @@
 /*LICENSE_END*/
 
 #include "AlgorithmSurfacePairsInteriorDistance.h"
+#include "FloatOutputFormat.h"
 #include "AlgorithmException.h"
 
 #include "AlgorithmCiftiCreateDenseTimeseries.h"
@@ -170,7 +171,7 @@ void AlgorithmSurfacePairsInteriorDistance::useParameters(OperationParameters* m
     AlgorithmSurfacePairsInteriorDistance(myProgObj, mySurf, pairs, myIO.getHeader().getVolumeSpace(), distsOut, myMetricOut, failVal, numNeigh, offset, countingSpace, pathsOut, pathValues);//executes the algorithm
     for (auto dist : distsOut)
     {
-        outText << dist << endl;
+        outText << floatToShortestText(dist) << endl; //default stream precision is 6 significant digits
     }
 }
 
@@ -306,7 +307,7 @@ AlgorithmSurfacePairsInteriorDistance::AlgorithmSurfacePairsInteriorDistance(Pro
         CaretPointer<SignedDistanceHelper> myHelp = mySurf->getSignedDistanceHelper();
         vector<int64_t> heapIDs(framesize);
         vector<float> dists(framesize);
-        vector<array<int64_t, 3> > parents(framesize);
+        vector<int64_t> parents(framesize); //flat voxel index of parent, -1 for start (one instead of three int64 per voxel per thread)
         vector<char> marked(framesize, 0);
         vector<int64_t> resetList;
         vector<float> outDistsScratch(mySurf->getNumberOfNodes(), 0.0f);
@@ -352,7 +353,7 @@ AlgorithmSurfacePairsInteriorDistance::AlgorithmSurfacePairsInteriorDistance(Pro
                                         float thisDist = (thisCoord - startCoord).length(), remaining = (thisCoord - endCoord).length();
                                         //we are starting fresh, no need to check for prior answer
                                         dists[voxFlat] = thisDist;
-                                        parents[voxFlat] = {-1, -1, -1}; //sentinel for starting point
+                                        parents[voxFlat] = -1; //sentinel for starting point
                                         resetList.push_back(voxFlat); //remember it for zeroing later
                                         marked[voxFlat] = 1; //has value
                                         heapIDs[voxFlat] = myHeap.push({i, j, k}, thisDist + remaining); //A*, since we have a target
@@ -400,12 +401,12 @@ AlgorithmSurfacePairsInteriorDistance::AlgorithmSurfacePairsInteriorDistance(Pro
                                                 if (nextDist < dists[nextFlat])
                                                 {
                                                     dists[nextFlat] = nextDist;
-                                                    parents[nextFlat] = thisVox;
+                                                    parents[nextFlat] = thisFlat;
                                                     myHeap.changekey(heapIDs[nextFlat], nextDist + remaining);
                                                 }
                                             } else {
                                                 dists[nextFlat] = nextDist;
-                                                parents[nextFlat] = thisVox;
+                                                parents[nextFlat] = thisFlat;
                                                 resetList.push_back(nextFlat);
                                                 marked[nextFlat] = 1;
                                                 heapIDs[nextFlat] = myHeap.push(nextVox, nextDist + remaining);
@@ -426,11 +427,15 @@ AlgorithmSurfacePairsInteriorDistance::AlgorithmSurfacePairsInteriorDistance(Pro
                     if (bestTotal >= 0.0f)
                     {
                         vector<Vector3D> traceback;
-                        array<int64_t, 3> iterVox = bestVox;
-                        while (iterVox != array<int64_t, 3>({-1, -1, -1}))
+                        int64_t iterFlat = refSpace.getIndex(bestVox.data());
+                        while (iterFlat != -1)
                         {
+                            //inverse of VolumeSpace::getIndex(): i + dims[0] * (j + dims[1] * k)
+                            const array<int64_t, 3> iterVox = { iterFlat % volDims[0],
+                                                               (iterFlat / volDims[0]) % volDims[1],
+                                                               iterFlat / (volDims[0] * volDims[1]) };
                             traceback.push_back(refSpace.indexToSpace(iterVox.data()));
-                            iterVox = parents[refSpace.getIndex(iterVox.data())];
+                            iterFlat = parents[iterFlat];
                         }
                         for (auto iter = traceback.rbegin(); iter != traceback.rend(); ++iter)
                         {

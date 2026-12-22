@@ -20,6 +20,7 @@ endif()
 ADD_LIBRARY(OperationsBase
 AbstractOperation.h
 CaretCommandGlobalOptions.h
+FloatOutputFormat.h
 OperationParameters.h
 OperationParametersEnum.h
 

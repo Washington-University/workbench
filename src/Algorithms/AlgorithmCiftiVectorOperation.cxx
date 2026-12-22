@@ -83,7 +83,7 @@ void AlgorithmCiftiVectorOperation::useParameters(OperationParameters* myParams,
     VectorOperation::Operation myOper = VectorOperation::stringToOperation(operString, ok);
     if (!ok) throw AlgorithmException("unrecognized operation string: " + operString);
     CiftiFile* myCiftiOut = myParams->getOutputCifti(4);
-    bool matchMaps = myParams->getOptionalParameter(9);
+    bool matchMaps = myParams->getOptionalParameter(9)->m_present;
     bool normA = myParams->getOptionalParameter(5)->m_present;
     bool normB = myParams->getOptionalParameter(6)->m_present;
     bool normOut = myParams->getOptionalParameter(7)->m_present;

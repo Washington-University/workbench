@@ -82,7 +82,7 @@ void AlgorithmSurfaceGeodesicDistanceToROI::useParameters(OperationParameters* m
 
 namespace
 {
-    vector<float> computeDist(GeodesicHelper* myHelp, const int32_t numNodes, const float* roiData, const bool negatives, const bool naive)
+    vector<float> computeDist(GeodesicHelper* myHelp, const int32_t numNodes, const float* roiData, const bool negatives, const bool naive, const AString& roiDescription)
     {
         set<int32_t> in, out;
         for (int32_t v = 0; v < numNodes; ++v)
@@ -96,6 +96,15 @@ namespace
                     out.insert(v);
                 }
             }
+        }
+        //distances to an empty set of vertices are undefined (and previously crashed)
+        if (in.empty())
+        {
+            throw AlgorithmException(roiDescription + " contains no vertices (no values greater than zero)");
+        }
+        if (negatives && out.empty())
+        {
+            throw AlgorithmException(roiDescription + " contains every vertex, cannot compute negative distances inside the ROI");
         }
         vector<float> ret;
         myHelp->getGeoFromNodeList(in, ret, NULL, !naive);
@@ -127,13 +136,15 @@ AlgorithmSurfaceGeodesicDistanceToROI::AlgorithmSurfaceGeodesicDistanceToROI(Pro
         myMetricOut->setNumberOfNodesAndColumns(numNodes, numROIs);
         for (int32_t i = 0; i < numROIs; ++i)
         {
-            vector<float> distData = computeDist(myHelp, numNodes, myROI->getValuePointerForColumn(i), negatives, naive);
+            vector<float> distData = computeDist(myHelp, numNodes, myROI->getValuePointerForColumn(i), negatives, naive,
+                                                   "ROI column " + AString::number(i + 1) + " (" + myROI->getMapName(i) + ")");
             myMetricOut->setValuesForColumn(i, distData.data());
             myMetricOut->setMapName(i, myROI->getMapName(i));
         }
     } else {
         myMetricOut->setNumberOfNodesAndColumns(numNodes, 1);
-        vector<float> distData = computeDist(myHelp, numNodes, myROI->getValuePointerForColumn(column), negatives, naive);
+        vector<float> distData = computeDist(myHelp, numNodes, myROI->getValuePointerForColumn(column), negatives, naive,
+                                               "ROI column " + AString::number(column + 1) + " (" + myROI->getMapName(column) + ")");
         myMetricOut->setValuesForColumn(0, distData.data());
         myMetricOut->setMapName(0, myROI->getMapName(column));
     }
