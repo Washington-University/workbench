@@ -162,13 +162,13 @@ AlgorithmMetricROIsFromExtrema::AlgorithmMetricROIsFromExtrema(ProgressObject* m
     } else {
         if (roiData == NULL)
         {
-            const float* data = myMetric->getValuePointerForColumn(0);
+            const float* data = myMetric->getValuePointerForColumn(myColumn);
             for (int j = 0; j < numNodes; ++j)
             {
                 if (data[j] != 0.0f) ++extremaCount;
             }
         } else {
-            const float* data = myMetric->getValuePointerForColumn(0);
+            const float* data = myMetric->getValuePointerForColumn(myColumn);
             for (int j = 0; j < numNodes; ++j)
             {
                 if (roiData[j] > 0.0f && data[j] != 0.0f) ++extremaCount;
@@ -191,7 +191,7 @@ AlgorithmMetricROIsFromExtrema::AlgorithmMetricROIsFromExtrema(ProgressObject* m
             processMap(data, excludeDists, excludeSources, roiLists, mapCounter, myHelp, limit, roiData, overlapType, numNodes);
         }
     } else {
-        const float* data = myMetric->getValuePointerForColumn(0);
+        const float* data = myMetric->getValuePointerForColumn(myColumn);
         processMap(data, excludeDists, excludeSources, roiLists, mapCounter, myHelp, limit, roiData, overlapType, numNodes);
     }
     CaretAssert(mapCounter == extremaCount);
@@ -238,7 +238,7 @@ AlgorithmMetricROIsFromExtrema::AlgorithmMetricROIsFromExtrema(ProgressObject* m
     }
 }
 
-void AlgorithmMetricROIsFromExtrema::processMap(const float* data, vector<float>& excludeDists, vector<int32_t> excludeSources, vector<map<int32_t, float> >& roiLists,
+void AlgorithmMetricROIsFromExtrema::processMap(const float* data, vector<float>& excludeDists, vector<int32_t>& excludeSources, vector<map<int32_t, float> >& roiLists,
                                                 int64_t& mapCounter, CaretPointer<GeodesicHelper>& myHelp, const float& limit, const float* roiData,
                                                 const OverlapLogicEnum::Enum& overlapType, const int& numNodes)
 {
@@ -287,10 +287,10 @@ void AlgorithmMetricROIsFromExtrema::processMap(const float* data, vector<float>
                                 if (excludeDists[thisNode] > thisDist)
                                 {
                                     roiLists[excludeSources[thisNode]].erase(thisNode);
+                                    excludeDists[thisNode] = thisDist;
+                                    excludeSources[thisNode] = mapCounter;
+                                    roiLists[mapCounter][thisNode] = thisDist;
                                 }
-                                excludeDists[thisNode] = thisDist;
-                                excludeSources[thisNode] = mapCounter;
-                                roiLists[mapCounter][thisNode] = thisDist;
                             }
                         }
                     }

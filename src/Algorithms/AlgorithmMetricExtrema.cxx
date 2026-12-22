@@ -28,6 +28,7 @@
 #include "SurfaceFile.h"
 #include "TopologyHelper.h"
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 #include <vector>
@@ -596,6 +597,7 @@ void AlgorithmMetricExtrema::findExtremaConsolidate(const SurfaceFile* mySurf, c
                 if (myval > lowThresh) canBeMin = false;//check thresholds
                 if (myval < highThresh) canBeMax = false;
             }
+            int j = 0;
             if (canBeMin && canBeMax)//avoid the double-test unless both options are on the table
             {//NOTE: the equals case should set one of these to false, so that only one of the two below loops needs to execute
                 int32_t neighNode = myneighbors[0];
@@ -618,8 +620,8 @@ void AlgorithmMetricExtrema::findExtremaConsolidate(const SurfaceFile* mySurf, c
                     canBeMin = false;//if we neighbor something outside the ROI, do not allow counting as max or min
                     canBeMax = false;
                 }
+                j = 1;//don't retest the first neighbor if we did the double test
             }
-            int j = 1;//don't retest the first neighbor
             if (canBeMax)
             {
                 for (; j < numNeigh; ++j)
@@ -678,6 +680,9 @@ void AlgorithmMetricExtrema::findExtremaConsolidate(const SurfaceFile* mySurf, c
             }
         }
     }
+    //the order that extrema are found in depends on thread timing, and the order affects which are merged when distances are equal
+    sort(tempExtrema[0].begin(), tempExtrema[0].end());
+    sort(tempExtrema[1].begin(), tempExtrema[1].end());
     consolidateStep(mySurf, distance, tempExtrema, minima, maxima);
 }
 
@@ -763,6 +768,7 @@ void AlgorithmMetricExtrema::consolidateStep(const SurfaceFile* mySurf, const fl
                 {
                     float newdiff = abs(distToWalk - pathdists[walk]);
                     if (newdiff > prevdiff) break;
+                    prevdiff = newdiff;
                     ++walk;
                 }
                 int newnode = pathnodes[walk - 1];
@@ -776,7 +782,7 @@ void AlgorithmMetricExtrema::consolidateStep(const SurfaceFile* mySurf, const fl
                 }
                 for (int j = 0; j < numInitExtrema; ++j)
                 {
-                    if (!removed[j])
+                    if (!removed[j] && j != extr1)//don't merge the new point with itself, that would drop it
                     {
                         float tempf = scratchDist[initExtrema[sign][j].first];
                         int64_t tempID = heapIDmatrix[extr1][j];

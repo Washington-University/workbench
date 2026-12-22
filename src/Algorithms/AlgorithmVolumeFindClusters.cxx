@@ -189,7 +189,7 @@ namespace
                         marked[myIndex] = 0;//don't let voxels get duplicated in the list
                         for (int64_t index = 0; index < (int64_t)voxelList.size(); ++index)//NOTE: vector grows inside loop
                         {
-                            const VoxelIJK& thisVoxel = voxelList[index];
+                            const VoxelIJK thisVoxel = voxelList[index];//must be a copy: push_back below may reallocate the vector, which would invalidate a reference
                             for (int n = 0; n < (int)neighbors.size(); ++n)
                             {
                                 VoxelIJK neighVox(thisVoxel.m_ijk[0] + neighbors[n].m_ijk[0],
@@ -235,7 +235,7 @@ namespace
                     biggestCoords.push_back(thisCoord[1]);
                     biggestCoords.push_back(thisCoord[2]);
                 }
-                myLocator.grabNew(new CaretPointLocator(biggestCoords.data(), biggestCoords.size()));
+                myLocator.grabNew(new CaretPointLocator(biggestCoords.data(), biggestCoords.size() / 3));
             }
             for (size_t i = 0; i < clusters.size(); ++i)
             {
@@ -253,8 +253,8 @@ namespace
                         {
                             float thisCoord[3];
                             mySpace.indexToSpace(clusters[i][j].m_ijk, thisCoord);
-                            int32_t ret = myLocator->closestPointLimited(thisCoord, distanceCutoff);
-                            if (ret == -1)
+                            int64_t ret = myLocator->closestPointLimited(thisCoord, distanceCutoff);
+                            if (ret != -1)//-1 means there is no point within the distance
                             {
                                 erase = false;
                                 break;

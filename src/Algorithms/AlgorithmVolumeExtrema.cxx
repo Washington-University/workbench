@@ -26,6 +26,7 @@
 #include "CaretOMP.h"
 #include "VolumeFile.h"
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 #include <vector>
@@ -816,6 +817,7 @@ void AlgorithmVolumeExtrema::findExtremaConsolidate(const VolumeFile* toProcess,
                                     }
                                 }
                             } else {
+                                int v = 0;
                                 if (canBeMin && canBeMax)//we have an roi, but if a neighbor falls outside it, we are done anyway, we don't count extrema on the edge
                                 {
                                     int64_t testVox[3] = { i + stencil[0],
@@ -841,8 +843,8 @@ void AlgorithmVolumeExtrema::findExtremaConsolidate(const VolumeFile* toProcess,
                                         canBeMax = false;//we are next to an roi edge, do not count this as an extrema
                                         canBeMin = false;
                                     }
+                                    v = 3;//don't retest the first neighbor if we did the double test
                                 }
-                                int v = 3;
                                 if (canBeMin)
                                 {
                                     for (; v < STENCIL_SIZE; v += 3)
@@ -957,6 +959,18 @@ void AlgorithmVolumeExtrema::findExtremaConsolidate(const VolumeFile* toProcess,
             }
         }
     }
+    //the order that extrema are found in depends on thread timing, and the order affects which are merged when distances are equal
+    for (int sign = 0; sign < 2; ++sign)
+    {
+        sort(tempExtrema[sign].begin(), tempExtrema[sign].end(), [](const pair<Vector3D, int>& a, const pair<Vector3D, int>& b)
+        {
+            for (int i = 0; i < 3; ++i)
+            {
+                if (a.first[i] != b.first[i]) return a.first[i] < b.first[i];
+            }
+            return false;
+        });
+    }
     consolidateStep(toProcess, distance, tempExtrema, minima, maxima);
 }
 
@@ -1017,9 +1031,10 @@ void AlgorithmVolumeExtrema::consolidateStep(const VolumeFile* toProcess, const 
             }
             Vector3D newPoint = (point1 * weight1 + point2 * weight2) / (weight1 + weight2);
             initExtrema[sign][extr1].first = newPoint;
+            initExtrema[sign][extr1].second += weight2;//add the weights together
             for (int j = 0; j < numInitExtrema; ++j)
             {
-                if (!removed[j])
+                if (!removed[j] && j != extr1)//don't merge the new point with itself, that would drop it
                 {
                     float tempf = (newPoint - initExtrema[sign][j].first).length();
                     int64_t tempID = heapIDmatrix[extr1][j];
