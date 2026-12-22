@@ -104,6 +104,8 @@ namespace caret {
         
         virtual bool isMappableToSurfaceStructure(const StructureEnum::Enum structure) const;
         
+        virtual bool isMappableToAnySurfaceStructure(const std::vector<StructureEnum::Enum>& structures) const;
+        
         /**
          * @return True if the file has map attributes (name and metadata).
          * For files that do not have map attributes, they should override

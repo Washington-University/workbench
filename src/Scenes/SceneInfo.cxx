@@ -364,7 +364,13 @@ SceneInfo::getDateTimeCreatedAsText() const
 void
 SceneInfo::setDateTimeUtcCreated(const QDateTime& dateTimeUTC)
 {
-    if (dateTimeUTC.timeSpec() != Qt::UTC) {
+    /*
+     * An invalid date/time means "unknown" (scenes created before dates were
+     * added) and its time spec is irrelevant, so do not warn about it
+     * (setDateTimeUtcCreatedFromSceneInfo() already checks validity).
+     */
+    if (dateTimeUTC.isValid()
+        && (dateTimeUTC.timeSpec() != Qt::UTC)) {
         const AString msg("The QDateTime is not Qt::UTC but is "
                           + getTimeSpecAsText(dateTimeUTC.timeSpec()));
         CaretLogWarning(msg);
@@ -430,7 +436,13 @@ SceneInfo::getDateTimeModifiedAsText() const
 void
 SceneInfo::setDateTimeUtcModified(const QDateTime& dateTimeUTC)
 {
-    if (dateTimeUTC.timeSpec() != Qt::UTC) {
+    /*
+     * An invalid date/time means "unknown" (scenes created before dates were
+     * added) and its time spec is irrelevant, so do not warn about it
+     * (setDateTimeUtcCreatedFromSceneInfo() already checks validity).
+     */
+    if (dateTimeUTC.isValid()
+        && (dateTimeUTC.timeSpec() != Qt::UTC)) {
         const AString msg("The QDateTime is not Qt::UTC but is "
                           + getTimeSpecAsText(dateTimeUTC.timeSpec()));
         CaretLogWarning(msg);

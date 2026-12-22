@@ -511,31 +511,31 @@ OperationShowSceneTwo::useParameters(OperationParameters* myParams,
     OptionalParameter* imageHeightOption = myParams->getOptionalParameter(PARAM_OPTION_KEY_SIZE_IMAGE_HEIGHT);
     if (imageCaptureDialogSizeOption->m_present) {
         if (imageSizeMode != ImageSizeMode::MODE_INVALID) {
-            throw (moreThanOneSizeOptionMsg);
+            throw OperationException(moreThanOneSizeOptionMsg);
         }
         imageSizeMode = ImageSizeMode::MODE_CAPTURE_DIALOG;
     }
     if (imageWindowSizeOption->m_present) {
         if (imageSizeMode != ImageSizeMode::MODE_INVALID) {
-            throw (moreThanOneSizeOptionMsg);
+            throw OperationException(moreThanOneSizeOptionMsg);
         }
         imageSizeMode = ImageSizeMode::MODE_WINDOW;
     }
     if (imageWidthAndHeightOption->m_present) {
         if (imageSizeMode != ImageSizeMode::MODE_INVALID) {
-            throw (moreThanOneSizeOptionMsg);
+            throw OperationException(moreThanOneSizeOptionMsg);
         }
         imageSizeMode = ImageSizeMode::MODE_WIDTH_AND_HEIGHT;
     }
     if (imageWidthOption->m_present) {
         if (imageSizeMode != ImageSizeMode::MODE_INVALID) {
-            throw (moreThanOneSizeOptionMsg);
+            throw OperationException(moreThanOneSizeOptionMsg);
         }
         imageSizeMode = ImageSizeMode::MODE_HEIGHT_FROM_WIDTH;
     }
     if (imageHeightOption->m_present) {
         if (imageSizeMode != ImageSizeMode::MODE_INVALID) {
-            throw (moreThanOneSizeOptionMsg);
+            throw OperationException(moreThanOneSizeOptionMsg);
         }
         imageSizeMode = ImageSizeMode::MODE_WIDTH_FROM_HEIGHT;
     }

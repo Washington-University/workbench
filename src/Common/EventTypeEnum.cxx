@@ -20,6 +20,8 @@
 
 #define __EVENT_TYPE_ENUM_DECLARE__
 #include "EventTypeEnum.h"
+
+#include <algorithm>
 #undef __EVENT_TYPE_ENUM_DECLARE__
 
 #include "CaretAssert.h"
@@ -628,11 +630,35 @@ EventTypeEnum::findData(const Enum enumValue)
 {
     if (initializedFlag == false) initialize();
 
-    size_t num = enumData.size();
-    for (size_t i = 0; i < num; i++) {
-        const EventTypeEnum* d = &enumData[i];
-        if (d->enumValue == enumValue) {
-            return d;
+    /*
+     * Use a table (built once) that maps an enum value to its index in
+     * enumData instead of a linear search.  enumData is NOT in enum value
+     * order (its order is used elsewhere and must not change).  The table
+     * maps to the FIRST matching element, as did the linear search.
+     * Note: a function-local static is initialized in a thread-safe manner.
+     */
+    static const std::vector<int32_t> enumValueToDataIndex = []() {
+        int32_t maxValue(-1);
+        for (const auto& d : enumData) {
+            maxValue = std::max(maxValue, static_cast<int32_t>(d.enumValue));
+        }
+        std::vector<int32_t> table(maxValue + 1, -1);
+        for (size_t i = 0; i < enumData.size(); i++) {
+            const int32_t value(static_cast<int32_t>(enumData[i].enumValue));
+            if ((value >= 0)
+                && (table[value] < 0)) {
+                table[value] = static_cast<int32_t>(i);
+            }
+        }
+        return table;
+    }();
+    
+    const int32_t value(static_cast<int32_t>(enumValue));
+    if ((value >= 0)
+        && (value < static_cast<int32_t>(enumValueToDataIndex.size()))) {
+        const int32_t dataIndex(enumValueToDataIndex[value]);
+        if (dataIndex >= 0) {
+            return &enumData[dataIndex];
         }
     }
 

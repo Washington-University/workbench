@@ -399,37 +399,19 @@ AnnotationRedoUndoCommand::applyRedoOrUndo(Annotation* annotation,
             break;
         case AnnotationRedoUndoCommandModeEnum::STACKING_ORDER_ANNOTATIONS:
         {
-            const AnnotationTwoCoordinateShape* oneDimAnn = annotationValue->castToTwoCoordinateShape();
-            const AnnotationOneCoordinateShape* twoDimAnn = annotationValue->castToOneCoordinateShape();
-            if (oneDimAnn != NULL) {
-                float xyz[3];
-                oneDimAnn->getStartCoordinate()->getXYZ(xyz);
-                const float z1 = xyz[2];
-                oneDimAnn->getEndCoordinate()->getXYZ(xyz);
-                const float z2 = xyz[2];
+            /*
+             * Stacking order is the Z-coordinate
+             */
+            const int32_t numCoords(std::min(annotation->getNumberOfCoordinates(),
+                                             annotationValue->getNumberOfCoordinates()));
+            for (int32_t i = 0; i < numCoords; i++) {
+                float valueXYZ[3];
+                annotationValue->getCoordinate(i)->getXYZ(valueXYZ);
                 
-                AnnotationTwoCoordinateShape* ann = annotation->castToTwoCoordinateShape();
-                if (ann != NULL) {
-                    ann->getStartCoordinate()->getXYZ(xyz);
-                    xyz[2] = z1;
-                    ann->getStartCoordinate()->setXYZ(xyz);
-                    
-                    ann->getEndCoordinate()->getXYZ(xyz);
-                    xyz[2] = z2;
-                    ann->getEndCoordinate()->setXYZ(xyz);
-                }
-            }
-            else if (twoDimAnn != NULL) {
                 float xyz[3];
-                twoDimAnn->getCoordinate()->getXYZ(xyz);
-                const float z = xyz[2];
-                
-                AnnotationOneCoordinateShape* ann = annotation->castToOneCoordinateShape();
-                if (ann != NULL) {
-                    ann->getCoordinate()->getXYZ(xyz);
-                    xyz[2] = z;
-                    ann->getCoordinate()->setXYZ(xyz);
-                }
+                annotation->getCoordinate(i)->getXYZ(xyz);
+                xyz[2] = valueXYZ[2];
+                annotation->getCoordinate(i)->setXYZ(xyz);
             }
         }
             break;
@@ -3052,25 +3034,12 @@ AnnotationRedoUndoCommand::setModeStackingOrderAnnotations(const std::vector<Ann
         
         Annotation* redoAnnotation = annotations[i]->clone();
         CaretAssert(redoAnnotation);
-        AnnotationTwoCoordinateShape* oneDimAnn = redoAnnotation->castToTwoCoordinateShape();
-        AnnotationOneCoordinateShape* twoDimAnn = redoAnnotation->castToOneCoordinateShape();
-        if (oneDimAnn != NULL) {
+        const int32_t numCoords(redoAnnotation->getNumberOfCoordinates());
+        for (int32_t iCoord = 0; iCoord < numCoords; iCoord++) {
             float xyz[3];
-            oneDimAnn->getStartCoordinate()->getXYZ(xyz);
+            redoAnnotation->getCoordinate(iCoord)->getXYZ(xyz);
             xyz[2] = newZ;
-            oneDimAnn->getStartCoordinate()->setXYZ(xyz);
-            oneDimAnn->getEndCoordinate()->getXYZ(xyz);
-            xyz[2] = newZ;
-            oneDimAnn->getEndCoordinate()->setXYZ(xyz);
-        }
-        else if (twoDimAnn != NULL) {
-            float xyz[3];
-            twoDimAnn->getCoordinate()->getXYZ(xyz);
-            xyz[2] = newZ;
-            twoDimAnn->getCoordinate()->setXYZ(xyz);
-        }
-        else {
-            CaretAssert(0);
+            redoAnnotation->getCoordinate(iCoord)->setXYZ(xyz);
         }
         
         Annotation* undoAnnotation = annotations[i]->clone();

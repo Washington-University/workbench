@@ -147,7 +147,7 @@ namespace caret {
         
         std::vector<SubvolumeAttributes::VolumeType> m_volumeTypes;
         
-        mutable CaretDataFile* m_selectedFile;
+        mutable CaretDataFile* m_selectedFile = NULL;
         
         SceneClassAssistant* m_sceneAssistant;
 

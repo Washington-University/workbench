@@ -62,7 +62,7 @@ public:
      * Uncompress data without knowing the uncompressed
      * length beforehand.
      */
-    static bool uncompressData(QByteArray input, QByteArray &output);
+    static bool uncompressData(const QByteArray& input, QByteArray &output);
     
   // Description:
   // Get the maximum space that may be needed to store data of the

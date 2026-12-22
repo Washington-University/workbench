@@ -77,8 +77,6 @@ namespace caret {
         
         static std::set<QObject*> s_messageReceiverWidgets;
         
-        static QEvent::Type s_myEventType;
-        
         static bool s_sendMessageOnceFlag;
         
         // ADD_NEW_MEMBERS_HERE
@@ -87,7 +85,6 @@ namespace caret {
     
 #ifdef __DISPLAY_MESSAGE_CUSTOM_Q_EVENT_DECLARE__
     std::set<QObject*> DisplayMessageCustomQEvent::s_messageReceiverWidgets;
-    QEvent::Type DisplayMessageCustomQEvent::s_myEventType = QEvent::None;
     bool DisplayMessageCustomQEvent::s_sendMessageOnceFlag = true;
 #endif // __DISPLAY_MESSAGE_CUSTOM_Q_EVENT_DECLARE__
 

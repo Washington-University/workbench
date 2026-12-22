@@ -481,11 +481,18 @@ BrowserTabContent::cloneBrowserTabContent(BrowserTabContent* tabToClone)
     m_displayVolumeAxesCrosshairs = tabToClone->m_displayVolumeAxesCrosshairs;
     m_displayVolumeAxesCrosshairLabels = tabToClone->m_displayVolumeAxesCrosshairLabels;
     m_displayVolumeMontageAxesCoordinates = tabToClone->m_displayVolumeMontageAxesCoordinates;
+    m_volumeMontageCoordinateDisplayType = tabToClone->m_volumeMontageCoordinateDisplayType;
     m_volumeMontageCoordinatePrecision = tabToClone->m_volumeMontageCoordinatePrecision;
     m_volumeMontageCoordinateFontHeight = tabToClone->m_volumeMontageCoordinateFontHeight;
     m_volumeMontageCoordinateTextAlignment = tabToClone->m_volumeMontageCoordinateTextAlignment;
     
     m_lightingEnabled = tabToClone->m_lightingEnabled;
+
+    /*
+     * Scale bar contains the index of its tab
+     */
+    *m_scaleBar = *tabToClone->m_scaleBar;
+    m_scaleBar->setTabIndex(m_tabNumber);
 
     m_mediaDisplayCoordinateMode = tabToClone->m_mediaDisplayCoordinateMode;
     
@@ -3367,7 +3374,7 @@ BrowserTabContent::getScaling() const
 void
 BrowserTabContent::setScaling(const float scaling)
 {
-    return getViewingTransformation()->setScaling(scaling);
+    getViewingTransformation()->setScaling(scaling);
     updateYokedModelBrowserTabs();
 }
 

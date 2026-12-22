@@ -469,7 +469,7 @@ OperationShowScene::useParameters(OperationParameters* myParams,
                                                            accumBits,
                                                            NULL);
         if (mesaContext == 0) {
-            throw ("Creating Mesa Context failed.");
+            throw OperationException("Creating Mesa Context failed.");
         }
         
         //

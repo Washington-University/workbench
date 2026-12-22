@@ -157,10 +157,10 @@ namespace caret {
                         const VolumeMappableInterface* underlayVolume);
             
             /** The histology slice */
-            const HistologySlice* m_histologySlice;
+            const HistologySlice* m_histologySlice = NULL;
             
             /** The underlay volume */
-            const VolumeMappableInterface* m_underlayVolume;
+            const VolumeMappableInterface* m_underlayVolume = NULL;
             
             /** drawing type */
             VolumeSurfaceOutlineDrawingModeEnum::Enum m_drawingType = VolumeSurfaceOutlineDrawingModeEnum::LINES;

@@ -383,15 +383,12 @@ Overlay::getSelectionData(std::vector<CaretMappableDataFile*>& mapFilesOut,
         
         if (mapFile->isSurfaceMappable()) {
             if (showSurfaceMapFiles) {
-                
-                for (std::vector<StructureEnum::Enum>::const_iterator iter = m_includeSurfaceStructures.begin();
-                     iter != m_includeSurfaceStructures.end();
-                     iter++) {
-                    if (mapFile->isMappableToSurfaceStructure(*iter)) {
-                        useIt = true;
-                        break;
-                    }
-                }
+                /*
+                 * Same result as calling isMappableToSurfaceStructure() for each
+                 * structure but avoids a virtual call per structure for non-CIFTI
+                 * files (the whole brain overlays include 500+ structures).
+                 */
+                useIt = mapFile->isMappableToAnySurfaceStructure(m_includeSurfaceStructures);
             }
         }
         if (mapFile->isVolumeMappable()) {

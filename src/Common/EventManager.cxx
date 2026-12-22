@@ -271,22 +271,26 @@ void
 EventManager::sendEvent(Event* event)
 {   
     EventTypeEnum::Enum eventType = event->getEventType();
-    const AString eventNumberString = AString::number(m_eventIssuedCounter);
-    const AString eventMessagePrefix = ("Event "
-                                        + eventNumberString
-                                        + ": "
-                                        + event->toString() 
-                                        + " from thread: " 
-                                        + AString::number((uint64_t)QThread::currentThread())
-                                        + " ");
     
+    /*
+     * NOTE: Messages are only created when they are logged.  Previously, a
+     * message prefix (event number, event name (a linear search of the event
+     * types), thread, and several string concatenations) was created for
+     * EVERY event sent, but it was only used when the event was blocked.
+     * Many events are sent for each graphics update.
+     */
     const int32_t eventTypeIndex = static_cast<int32_t>(eventType);
     CaretAssertVectorIndex(m_eventBlockingCounter, eventTypeIndex);
     if (m_eventBlockingCounter[eventTypeIndex] > 0) {
-        AString msg = (eventMessagePrefix
-                       + " is blocked.  Blocking counter="
-                       + AString::number(m_eventBlockingCounter[eventTypeIndex]));
-        CaretLogFiner(msg);
+        /* CaretLogFiner() only evaluates its argument if FINER logging is enabled */
+        CaretLogFiner("Event "
+                      + AString::number(m_eventIssuedCounter)
+                      + ": "
+                      + event->toString()
+                      + " from thread: "
+                      + AString::number((uint64_t)QThread::currentThread())
+                      + "  is blocked.  Blocking counter="
+                      + AString::number(m_eventBlockingCounter[eventTypeIndex]));
     }
     else {
         if (eventType == EventTypeEnum::EVENT_ALERT_USER) {
@@ -308,7 +312,6 @@ EventManager::sendEvent(Event* event)
          */
         EVENT_LISTENER_CONTAINER listeners = m_eventListeners[eventType];
         
-        const AString eventNumberString = AString::number(m_eventIssuedCounter);
         
         /*
          * Send event to each of the listeners.
@@ -321,7 +324,7 @@ EventManager::sendEvent(Event* event)
             listener->receiveEvent(event);
             
             if (event->isError()) {
-                CaretLogWarning("Event " + eventNumberString + " had error: " + event->toString() + ": " + event->getErrorMessage());
+                CaretLogWarning("Event " + AString::number(m_eventIssuedCounter) + " had error: " + event->toString() + ": " + event->getErrorMessage());
                 break;
             }
         }
@@ -341,7 +344,7 @@ EventManager::sendEvent(Event* event)
                 listener->receiveEvent(event);
                 
                 if (event->isError()) {
-                    CaretLogWarning("Event " + eventNumberString + " had error: " + event->toString());
+                    CaretLogWarning("Event " + AString::number(m_eventIssuedCounter) + " had error: " + event->toString());
                     break;
                 }
             }

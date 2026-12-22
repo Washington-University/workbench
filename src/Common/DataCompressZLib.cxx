@@ -132,7 +132,7 @@ DataCompressZLib::getMaximumCompressionSpace(unsigned long size)
  * @return @c true if the decompression was successfull, @c false otherwise
  */
 bool
-DataCompressZLib::uncompressData(QByteArray input, QByteArray &output)
+DataCompressZLib::uncompressData(const QByteArray& input, QByteArray &output)
 {
     // Prepare output
     output.clear();
@@ -155,7 +155,9 @@ DataCompressZLib::uncompressData(QByteArray input, QByteArray &output)
             return(false);
         
         // Extract pointer to input data
-        char *input_data = input.data();
+        // Note: constData() since data() on a (previously by-value, implicitly
+        // shared) QByteArray detaches, making a deep copy of all the input
+        const char *input_data = input.constData();
         int input_data_left = input.length();
         
         // Decompress data until available
@@ -168,7 +170,7 @@ DataCompressZLib::uncompressData(QByteArray input, QByteArray &output)
                 break;
             
             // Set inflater references
-            strm.next_in = (unsigned char*)input_data;
+            strm.next_in = (Bytef*)input_data; /* zlib does not modify the input */
             strm.avail_in = chunk_size;
             
             // Update interval variables

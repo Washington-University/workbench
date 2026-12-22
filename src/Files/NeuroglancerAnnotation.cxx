@@ -24,6 +24,7 @@
 #undef __NEUROGLANCER_ANNOTATION_DECLARE__
 
 #include <cmath>
+#include <cstring>
 
 #include "CaretAssert.h"
 #include "FeatureLabel.h"
@@ -209,8 +210,11 @@ float
 NeuroglancerAnnotation::getPropertyAsFloat(const int32_t propertyIndex) const
 {
     const int32_t intValue(getPropertyAsInt(propertyIndex));
-    const float* floatPointer(reinterpret_cast<const float*>(&intValue));
-    return *floatPointer;
+    /* memcpy since reading an int32 through a float pointer violates strict aliasing (undefined behavior) */
+    float floatValue(0.0f);
+    static_assert(sizeof(floatValue) == sizeof(intValue), "float and int32 must be the same size");
+    std::memcpy(&floatValue, &intValue, sizeof(floatValue));
+    return floatValue;
 }
 
 /**
@@ -363,24 +367,24 @@ NeuroglancerAnnotation::setDisplayed(const bool status)
 
 /**
  * Update the displayed status using the given label selections
- * @param allPropertyInfos
- *    All property infos
+ * @param disabledLabelValuesForProperties
+ *    For each label property: the index of the property and the values
+ *    of its labels that are NOT displayed (unchecked).  A property value
+ *    that has no label (not in the file's enum values) is displayed.
  */
 void
-NeuroglancerAnnotation::updateDisplayedStatus(const std::vector<const NeuroglancerPropertyInfo*>& allPropertyInfos)
+NeuroglancerAnnotation::updateDisplayedStatus(const std::vector<std::pair<int32_t, std::unordered_set<int32_t>>>& disabledLabelValuesForProperties)
 {
     /*
      * Assume displayed until a label that is off is found
      */
     m_displayedFlag = true;
     
-    for (const NeuroglancerPropertyInfo* npi : allPropertyInfos) {
-        CaretAssert(npi);
-        if (npi->isLabels()) {
-            if ( ! npi->isLabelAtIndexEnabled(getPropertyAsLabelIndex(npi->getPropertyIndex()))) {
-                m_displayedFlag = false;
-                return;
-            }
+    for (const auto& propIndexAndDisabledValues : disabledLabelValuesForProperties) {
+        const int32_t labelValue(getPropertyAsLabelIndex(propIndexAndDisabledValues.first));
+        if (propIndexAndDisabledValues.second.count(labelValue) > 0) {
+            m_displayedFlag = false;
+            return;
         }
     }
 }

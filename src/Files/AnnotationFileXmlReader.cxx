@@ -1250,11 +1250,12 @@ AnnotationFileXmlReader::readGroup(AnnotationFile* annotationFile)
             annotations.push_back(annotation.releasePointer());
         }
         else if (elementName == ELEMENT_PERCENT_WIDTH_SIZE_TEXT) {
-            CaretPointer<AnnotationText> annotation(new AnnotationPercentSizeText(AnnotationAttributesDefaultTypeEnum::NORMAL));
+            CaretPointer<AnnotationText> annotation(new AnnotationPercentSizeText(AnnotationAttributesDefaultTypeEnum::NORMAL,
+                                                                                  AnnotationTextFontSizeTypeEnum::PERCENTAGE_OF_VIEWPORT_WIDTH));
             readOneCoordinateAnnotation(annotationFile,
                                         ELEMENT_PERCENT_WIDTH_SIZE_TEXT,
                                          annotation);
-            annotationFile->addAnnotationDuringFileVersionOneReading(annotation.releasePointer());
+            annotations.push_back(annotation.releasePointer());
         }
         else if (elementName == ELEMENT_POINT_SIZE_TEXT) {
             CaretPointer<AnnotationText> annotation(new AnnotationPointSizeText(AnnotationAttributesDefaultTypeEnum::NORMAL));

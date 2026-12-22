@@ -410,7 +410,7 @@ NeuroglancerAnnotationFile::updateColoring()
         CaretAssert(propertyIndex >= 0);
         
         const int64_t numAnn(m_annotations.size());
-        #pragma omp CARET_FOR schedule(dynamic)
+        #pragma omp CARET_PARFOR schedule(dynamic)
         for (int64_t i = 0; i < numAnn; i++) {
             CaretAssertVectorIndex(m_annotations, i);
             m_annotations[i]->setRgbaFromPropertyAtIndex(propertyIndex);
@@ -737,15 +737,37 @@ NeuroglancerAnnotationFile::restoreFileDataFromScene(const SceneAttributes* scen
 void
 NeuroglancerAnnotationFile::updateDisplayedAnnotations()
 {
+    /*
+     * Update the check state of label groups in the hierarchy
+     */
     m_labelTreeModel->updateCheckedStatusOfAllChildren();
     
-    std::vector<const NeuroglancerPropertyInfo*> allPropInfos(getAllPropertyInfos());
+    /*
+     * Label on/off status controls display of annotations.  Find the values
+     * of labels that are off ONCE for each label property so that updating
+     * each annotation is just a hash-set lookup (there may be millions of
+     * annotations).
+     */
+    std::vector<std::pair<int32_t, std::unordered_set<int32_t>>> disabledLabelValuesForProperties;
+    for (const auto& propInfo : m_propertyInfos) {
+        if (propInfo->isLabels()) {
+            const FeatureLabelGroup* labelGroup(propInfo->getLabelGroup());
+            if (labelGroup != NULL) {
+                std::unordered_set<int32_t> disabledValues;
+                labelGroup->getDisabledLabelValues(disabledValues);
+                if ( ! disabledValues.empty()) {
+                    disabledLabelValuesForProperties.emplace_back(propInfo->getPropertyIndex(),
+                                                                  std::move(disabledValues));
+                }
+            }
+        }
+    }
     
     const int64_t numAnn(m_annotations.size());
-    #pragma omp CARET_FOR schedule(dynamic)
+    #pragma omp CARET_PARFOR schedule(dynamic)
     for (int64_t i = 0; i < numAnn; i++) {
         CaretAssertVectorIndex(m_annotations, i);
-        m_annotations[i]->updateDisplayedStatus(allPropInfos);
+        m_annotations[i]->updateDisplayedStatus(disabledLabelValuesForProperties);
     }
 }
 
@@ -758,7 +780,7 @@ NeuroglancerAnnotationFile::updateAnnotationsXYZ()
     std::set<uint64_t> debugIDs(NeuroglancerAnnotationFileImporter::getAnnotionsUniqueIDsForDebugging());
     
     const int64_t numAnn(m_annotations.size());
-    #pragma omp CARET_FOR schedule(dynamic)
+    #pragma omp CARET_PARFOR schedule(dynamic)
     for (int64_t i = 0; i < numAnn; i++) {
         CaretAssertVectorIndex(m_annotations, i);
         m_annotations[i]->updateXYZ(m_ijkToXyzTransformationMatrix);

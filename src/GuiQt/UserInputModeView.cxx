@@ -1092,7 +1092,7 @@ UserInputModeView::gestureEvent(const GestureEvent& gestureEvent)
                                 if (modelXyzValidFlag) {
                                     browserTabContent->applyHistologyMouseScaling(viewportContent,
                                                                                   gestureEvent.getStartCenterX(),
-                                                                                  gestureEvent.getStartCenterX(),
+                                                                                  gestureEvent.getStartCenterY(),
                                                                                   deltaY,
                                                                                   modelXYZ[0],
                                                                                   modelXYZ[1],
@@ -1138,7 +1138,7 @@ UserInputModeView::gestureEvent(const GestureEvent& gestureEvent)
                             if (modelXyzValidFlag) {
                                 browserTabContent->applyMediaMouseScaling(viewportContent,
                                                                           gestureEvent.getStartCenterX(),
-                                                                          gestureEvent.getStartCenterX(),
+                                                                          gestureEvent.getStartCenterY(),
                                                                           deltaY,
                                                                           modelXYZ[0],
                                                                           modelXYZ[1],
@@ -1149,7 +1149,7 @@ UserInputModeView::gestureEvent(const GestureEvent& gestureEvent)
                     else {
                         browserTabContent->applyMouseScaling(viewportContent,
                                                              gestureEvent.getStartCenterX(),
-                                                             gestureEvent.getStartCenterX(),
+                                                             gestureEvent.getStartCenterY(),
                                                              0.0f,
                                                              scaleFactor);
                     }
@@ -1200,6 +1200,63 @@ UserInputModeView::showContextMenu(const MouseEvent& mouseEvent,
 }
 
 /**
+ * Update graphics for the given window.  If the tab is yoked, update the
+ * graphics in all windows and issue an event to update other windows that
+ * are using the same yoking.
+ *
+ * Exactly one graphics update event is sent (previously the window was
+ * updated twice when not yoked, and three times when yoked since the
+ * 'all windows' update includes this window).  Each graphics event also
+ * causes other listeners to do work (such as updating the Overlay Settings
+ * dialog), and these functions are called for every mouse movement while
+ * dragging.
+ *
+ * @param browserWindowIndex
+ *    Index of the window
+ * @param browserTabContent
+ *    Content of the tab (may be NULL)
+ */
+void
+UserInputModeView::updateGraphicsForWindowAndTab(const int32_t browserWindowIndex,
+                                                 const BrowserTabContent* browserTabContent)
+{
+    YokingGroupEnum::Enum brainYokingGroup = YokingGroupEnum::YOKING_GROUP_OFF;
+    YokingGroupEnum::Enum chartYokingGroup = YokingGroupEnum::YOKING_GROUP_OFF;
+    bool yokedFlag(false);
+    if (browserTabContent != NULL) {
+        if (browserTabContent->isBrainModelYoked()) {
+            brainYokingGroup = browserTabContent->getBrainModelYokingGroup();
+            yokedFlag = true;
+        }
+        if (browserTabContent->isChartModelYoked()) {
+            chartYokingGroup = browserTabContent->getChartModelYokingGroup();
+            yokedFlag = true;
+        }
+    }
+    
+    if (yokedFlag) {
+        EventManager::get()->sendEvent(EventGraphicsPaintSoonAllWindows().getPointer());
+        /*
+         * Include the window that issued the event so that its toolbar is not
+         * updated.  BrainBrowserWindowToolBar updates the toolbar (a full
+         * updateToolBar()) and graphics of every OTHER window using the yoking
+         * group.  Without the window index (it was -1), the issuing window
+         * also rebuilt its toolbar for every mouse movement while dragging
+         * (when not yoked, a drag never updates the issuing window's toolbar).
+         */
+        EventManager::get()->sendEvent(EventUpdateYokedWindows(browserWindowIndex,
+                                                               brainYokingGroup,
+                                                               chartYokingGroup).getPointer());
+    }
+    else {
+        /*
+         * If not yoked, just need to update graphics in this window.
+         */
+        EventManager::get()->sendEvent(EventGraphicsPaintSoonOneWindow(browserWindowIndex).getPointer());
+    }
+}
+
+/**
  * If this windows is yoked, issue an event to update other
  * windows that are using the same yoking.
  *
@@ -1209,39 +1266,14 @@ UserInputModeView::showContextMenu(const MouseEvent& mouseEvent,
 void
 UserInputModeView::updateGraphics(const BrainOpenGLViewportContent* viewportContent)
 {
-    bool issuedYokeEvent = false;
-    if (viewportContent != NULL) {
-        BrowserTabContent* browserTabContent = viewportContent->getBrowserTabContent();
-        const int32_t browserWindowIndex = viewportContent->getWindowIndex();
-        EventManager::get()->sendEvent(EventGraphicsPaintSoonOneWindow(browserWindowIndex).getPointer());
-        
-        YokingGroupEnum::Enum brainYokingGroup = YokingGroupEnum::YOKING_GROUP_OFF;
-        YokingGroupEnum::Enum chartYokingGroup = YokingGroupEnum::YOKING_GROUP_OFF;
-        
-        if (browserTabContent != NULL) {
-            if (browserTabContent->isBrainModelYoked()) {
-                brainYokingGroup = browserTabContent->getBrainModelYokingGroup();
-                issuedYokeEvent = true;
-            }
-            if (browserTabContent->isChartModelYoked()) {
-                chartYokingGroup = browserTabContent->getChartModelYokingGroup();
-                issuedYokeEvent = true;
-            }
-            
-            if (issuedYokeEvent) {
-                EventManager::get()->sendEvent(EventGraphicsPaintSoonAllWindows().getPointer());
-                EventManager::get()->sendEvent(EventUpdateYokedWindows(brainYokingGroup,
-                                                                       chartYokingGroup).getPointer());
-            }
-        }
-    }
-    
     /*
-     * If not yoked, just need to update graphics.
+     * Previously, a NULL viewport content was dereferenced
      */
-    if ( ! issuedYokeEvent) {
-        EventManager::get()->sendEvent(EventGraphicsPaintSoonOneWindow(viewportContent->getWindowIndex()).getPointer());
+    if (viewportContent == NULL) {
+        return;
     }
+    updateGraphicsForWindowAndTab(viewportContent->getWindowIndex(),
+                                  viewportContent->getBrowserTabContent());
 }
 
 /**
@@ -1251,39 +1283,12 @@ UserInputModeView::updateGraphics(const BrainOpenGLViewportContent* viewportCont
 void
 UserInputModeView::updateGraphics(const MouseEvent& mouseEvent)
 {
-    bool issuedYokeEvent = false;
+    const BrowserTabContent* browserTabContent(NULL);
     if (mouseEvent.getViewportContent() != NULL) {
-        BrowserTabContent* browserTabContent = mouseEvent.getViewportContent()->getBrowserTabContent();
-        const int32_t browserWindowIndex = mouseEvent.getBrowserWindowIndex();
-        EventManager::get()->sendEvent(EventGraphicsPaintSoonOneWindow(browserWindowIndex).getPointer());
-        
-        YokingGroupEnum::Enum brainYokingGroup = YokingGroupEnum::YOKING_GROUP_OFF;
-        YokingGroupEnum::Enum chartYokingGroup = YokingGroupEnum::YOKING_GROUP_OFF;
-        
-        if (browserTabContent != NULL) {
-            if (browserTabContent->isBrainModelYoked()) {
-                brainYokingGroup = browserTabContent->getBrainModelYokingGroup();
-                issuedYokeEvent = true;
-            }
-            if (browserTabContent->isChartModelYoked()) {
-                chartYokingGroup = browserTabContent->getChartModelYokingGroup();
-                issuedYokeEvent = true;
-            }
-            
-            if (issuedYokeEvent) {
-                EventManager::get()->sendEvent(EventGraphicsPaintSoonAllWindows().getPointer());
-                EventManager::get()->sendEvent(EventUpdateYokedWindows(brainYokingGroup,
-                                                                       chartYokingGroup).getPointer());
-            }
-        }
+        browserTabContent = mouseEvent.getViewportContent()->getBrowserTabContent();
     }
-    
-    /*
-     * If not yoked, just need to update graphics.
-     */
-    if ( ! issuedYokeEvent) {
-        EventManager::get()->sendEvent(EventGraphicsPaintSoonOneWindow(mouseEvent.getBrowserWindowIndex()).getPointer());
-    }
+    updateGraphicsForWindowAndTab(mouseEvent.getBrowserWindowIndex(),
+                                  browserTabContent);
 }
 
 /**

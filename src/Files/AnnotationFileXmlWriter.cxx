@@ -397,6 +397,8 @@ AnnotationFileXmlWriter::writeImage(const AnnotationImage* image)
     m_stream->writeCharacters(stringBase64);
     m_stream->writeEndElement();
     
+    writeAnnotationMetaData(image);
+    
     m_stream->writeEndElement();
 }
 

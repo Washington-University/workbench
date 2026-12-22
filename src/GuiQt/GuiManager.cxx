@@ -1534,8 +1534,15 @@ GuiManager::receiveEvent(Event* event)
     }
     else if ((event->getEventType() == EventTypeEnum::EVENT_GRAPHICS_PAINT_SOON_ALL_WINDOWS)
              || (event->getEventType() == EventTypeEnum::EVENT_GRAPHICS_PAINT_SOON_ONE_WINDOW)) {
+        /*
+         * Graphics update events are sent very frequently (e.g. for each
+         * mouse movement while dragging), so only update editors that are
+         * visible.  An editor's content is updated when it is shown.
+         */
         for (auto overlayEditor : m_overlaySettingsEditors) {
-            overlayEditor->updateChartLinesInDialog();
+            if (overlayEditor->isVisible()) {
+                overlayEditor->updateChartLinesInDialog();
+            }
         }
     }
     else if (event->getEventType() == EventTypeEnum::EVENT_UPDATE_INFORMATION_WINDOWS) {

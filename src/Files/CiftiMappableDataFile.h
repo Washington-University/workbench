@@ -179,6 +179,8 @@ namespace caret {
         
         virtual bool isMappableToSurfaceStructure(const StructureEnum::Enum structure) const;
         
+        virtual bool isMappableToAnySurfaceStructure(const std::vector<StructureEnum::Enum>& structures) const override;
+        
         virtual StructureEnum::Enum getStructure() const;
         
         virtual void setStructure(const StructureEnum::Enum structure);
