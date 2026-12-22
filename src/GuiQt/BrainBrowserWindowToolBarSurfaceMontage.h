@@ -57,6 +57,8 @@ namespace caret {
         
         void compactLayoutCheckBoxClicked(bool checked);
         
+        void keepLayersCheckBoxClicked(bool checked);
+        
     private:
         BrainBrowserWindowToolBarSurfaceMontage(const BrainBrowserWindowToolBarSurfaceMontage&);
 
@@ -81,6 +83,8 @@ namespace caret {
         EnumComboBoxTemplate* m_surfaceMontageLayoutOrientationEnumComboBox;
         
         QCheckBox* m_compactLayoutCheckBox;
+        
+        QCheckBox* m_keepLayersCheckBox;
         
         // ADD_NEW_MEMBERS_HERE
         

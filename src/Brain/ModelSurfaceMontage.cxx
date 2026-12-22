@@ -63,6 +63,7 @@ ModelSurfaceMontage::ModelSurfaceMontage(Brain* brain)
     
     for (int32_t i = 0; i < BrainConstants::MAXIMUM_NUMBER_OF_BROWSER_TABS; i++) {
         m_selectedConfigurationType[i] = SurfaceMontageConfigurationTypeEnum::CEREBRAL_CORTEX_CONFIGURATION;
+        m_keepLayersWhenSwitchingConfiguration[i] = false;
         
         m_cerebellarConfiguration[i] = new SurfaceMontageConfigurationCerebellar(i);
         m_cerebralConfiguration[i] = new SurfaceMontageConfigurationCerebral(i);
@@ -453,16 +454,140 @@ ModelSurfaceMontage::getSelectedConfigurationType(const int32_t tabIndex) const
 /**
  * Set type of configuration in the given tab.
  *
+ * When "keep layers" is enabled for the tab and the user switches between
+ * the cerebral cortex and flat maps configurations, or between the
+ * hippocampus and hippocampus flat maps configurations, the layers (overlays)
+ * of the configuration that was displayed are copied to the newly selected
+ * configuration so that the same data remains displayed.
+ *
+ * Note: Restoring a scene sets the selected configuration types directly
+ * and does not call this method, so scenes are restored as they were saved.
+ *
  * @param tabIndex
  *    Index of the tab.
  * @param configurationType
- *    New configuration type for the tab index.   
+ *    New configuration type for the tab index.
  */
 void
 ModelSurfaceMontage::setSelectedConfigurationType(const int32_t tabIndex,
                                                   const SurfaceMontageConfigurationTypeEnum::Enum configurationType)
 {
+    CaretAssertArrayIndex(m_selectedConfigurationType, BrainConstants::MAXIMUM_NUMBER_OF_BROWSER_TABS, tabIndex);
+
+    /*
+     * The displayed configuration (the stored type is replaced by a valid
+     * type when it is not valid for the loaded surfaces)
+     */
+    const SurfaceMontageConfigurationTypeEnum::Enum previousType(getSelectedConfigurationType(tabIndex));
+
     m_selectedConfigurationType[tabIndex] = configurationType;
+
+    if (m_keepLayersWhenSwitchingConfiguration[tabIndex]
+        && (previousType != configurationType)) {
+        if (isOverlayCopyConfigurationPair(previousType,
+                                           configurationType)) {
+            const SurfaceMontageConfigurationAbstract* previousConfiguration(getConfigurationOfType(tabIndex,
+                                                                                                    previousType));
+            SurfaceMontageConfigurationAbstract* newConfiguration(getConfigurationOfType(tabIndex,
+                                                                                         configurationType));
+            if ((previousConfiguration != NULL)
+                && (newConfiguration != NULL)) {
+                /*
+                 * A file that the new configuration does not support (such as a
+                 * cerebellum file in flat maps) is replaced by a supported file
+                 * by the overlay the next time its selection is requested.
+                 */
+                newConfiguration->getOverlaySet()->copyOverlaySet(previousConfiguration->getOverlaySet());
+            }
+        }
+    }
+}
+
+/**
+ * @return True if the layers (overlays) are kept (copied to the newly selected
+ * configuration) when switching between the cerebral cortex and flat maps
+ * configurations, or between the hippocampus and hippocampus flat maps configurations.
+ *
+ * @param tabIndex
+ *    Index of the tab.
+ */
+bool
+ModelSurfaceMontage::isKeepLayersWhenSwitchingConfiguration(const int32_t tabIndex) const
+{
+    CaretAssertArrayIndex(m_keepLayersWhenSwitchingConfiguration, BrainConstants::MAXIMUM_NUMBER_OF_BROWSER_TABS, tabIndex);
+    return m_keepLayersWhenSwitchingConfiguration[tabIndex];
+}
+
+/**
+ * Set keeping the layers (overlays) when switching between the cerebral cortex
+ * and flat maps configurations, or between the hippocampus and hippocampus flat
+ * maps configurations.
+ *
+ * @param tabIndex
+ *    Index of the tab.
+ * @param status
+ *    New status.
+ */
+void
+ModelSurfaceMontage::setKeepLayersWhenSwitchingConfiguration(const int32_t tabIndex,
+                                                             const bool status)
+{
+    CaretAssertArrayIndex(m_keepLayersWhenSwitchingConfiguration, BrainConstants::MAXIMUM_NUMBER_OF_BROWSER_TABS, tabIndex);
+    m_keepLayersWhenSwitchingConfiguration[tabIndex] = status;
+}
+
+/**
+ * @return True if the layers (overlays) are copied when switching between
+ * the two given configuration types (in either order).
+ *
+ * @param typeOne
+ *    First configuration type
+ * @param typeTwo
+ *    Second configuration type
+ */
+bool
+ModelSurfaceMontage::isOverlayCopyConfigurationPair(const SurfaceMontageConfigurationTypeEnum::Enum typeOne,
+                                                    const SurfaceMontageConfigurationTypeEnum::Enum typeTwo)
+{
+    const std::vector<std::pair<SurfaceMontageConfigurationTypeEnum::Enum, SurfaceMontageConfigurationTypeEnum::Enum>> pairs {
+        { SurfaceMontageConfigurationTypeEnum::CEREBRAL_CORTEX_CONFIGURATION, SurfaceMontageConfigurationTypeEnum::FLAT_CONFIGURATION },
+        { SurfaceMontageConfigurationTypeEnum::HIPPOCAMPUS_CONFIGURATION, SurfaceMontageConfigurationTypeEnum::HIPPOCAMPUS_FLAT_CONFIGURATION }
+    };
+    for (const auto& p : pairs) {
+        if (((typeOne == p.first) && (typeTwo == p.second))
+            || ((typeOne == p.second) && (typeTwo == p.first))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * @return The configuration of the given type in the given tab (NULL if type is invalid)
+ *
+ * @param tabIndex
+ *    Index of the tab.
+ * @param configurationType
+ *    Type of configuration
+ */
+SurfaceMontageConfigurationAbstract*
+ModelSurfaceMontage::getConfigurationOfType(const int32_t tabIndex,
+                                            const SurfaceMontageConfigurationTypeEnum::Enum configurationType)
+{
+    CaretAssertArrayIndex(m_cerebralConfiguration, BrainConstants::MAXIMUM_NUMBER_OF_BROWSER_TABS, tabIndex);
+    switch (configurationType) {
+        case SurfaceMontageConfigurationTypeEnum::CEREBELLAR_CORTEX_CONFIGURATION:
+            return m_cerebellarConfiguration[tabIndex];
+        case SurfaceMontageConfigurationTypeEnum::CEREBRAL_CORTEX_CONFIGURATION:
+            return m_cerebralConfiguration[tabIndex];
+        case SurfaceMontageConfigurationTypeEnum::FLAT_CONFIGURATION:
+            return m_flatMapsConfiguration[tabIndex];
+        case SurfaceMontageConfigurationTypeEnum::HIPPOCAMPUS_CONFIGURATION:
+            return m_hippocampusConfiguration[tabIndex];
+        case SurfaceMontageConfigurationTypeEnum::HIPPOCAMPUS_FLAT_CONFIGURATION:
+            return m_hippocampusFlatMapsConfiguration[tabIndex];
+    }
+    return NULL;
 }
 
 /**
@@ -673,6 +798,9 @@ ModelSurfaceMontage::saveModelSpecificInformationToScene(const SceneAttributes* 
     sceneClass->addEnumeratedTypeArrayForTabIndices<SurfaceMontageConfigurationTypeEnum,SurfaceMontageConfigurationTypeEnum::Enum>("m_selectedConfigurationType",
                                                                                                                       m_selectedConfigurationType,
                                                                                                                       tabIndices);
+    sceneClass->addBooleanArray("m_keepLayersWhenSwitchingConfiguration",
+                                m_keepLayersWhenSwitchingConfiguration,
+                                BrainConstants::MAXIMUM_NUMBER_OF_BROWSER_TABS);
 
     for (int32_t i = 0; i < numActiveTabs; i++) {
         const int32_t tabIndex = tabIndices[i];
@@ -719,6 +847,15 @@ ModelSurfaceMontage::restoreModelSpecificInformationFromScene(const SceneAttribu
                                                            const SceneClass* sceneClass)
 {
     const int32_t montageVersion = sceneClass->getIntegerValue("montageVersion", 1);
+    
+    /*
+     * Scenes saved before this option was added do not contain it,
+     * so it is off (false) for all tabs.
+     */
+    sceneClass->getBooleanArrayValue("m_keepLayersWhenSwitchingConfiguration",
+                                     m_keepLayersWhenSwitchingConfiguration,
+                                     BrainConstants::MAXIMUM_NUMBER_OF_BROWSER_TABS,
+                                     false);
     
     if (montageVersion >= 3) {
         /*
@@ -1193,5 +1330,6 @@ ModelSurfaceMontage::copyTabContent(const int32_t sourceTabIndex,
     m_hippocampusConfiguration[destinationTabIndex]->copyConfiguration(m_hippocampusConfiguration[sourceTabIndex]);
     m_hippocampusFlatMapsConfiguration[destinationTabIndex]->copyConfiguration(m_hippocampusFlatMapsConfiguration[sourceTabIndex]);
     m_selectedConfigurationType[destinationTabIndex] = m_selectedConfigurationType[sourceTabIndex];
+    m_keepLayersWhenSwitchingConfiguration[destinationTabIndex] = m_keepLayersWhenSwitchingConfiguration[sourceTabIndex];
 }
 
