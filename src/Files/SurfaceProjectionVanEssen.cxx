@@ -138,16 +138,16 @@ SurfaceProjectionVanEssen::copyHelperSurfaceProjectionVanEssen(const SurfaceProj
         this->vertex[i] = obj.vertex[i];
     }
     
-    this->vertexAnatomical[0][0] = this->vertexAnatomical[0][0];
-    this->vertexAnatomical[0][1] = this->vertexAnatomical[0][1];
-    this->vertexAnatomical[0][2] = this->vertexAnatomical[0][2];
-    this->vertexAnatomical[1][0] = this->vertexAnatomical[1][0];
-    this->vertexAnatomical[1][1] = this->vertexAnatomical[1][1];
-    this->vertexAnatomical[1][2] = this->vertexAnatomical[1][2];
+    this->vertexAnatomical[0][0] = obj.vertexAnatomical[0][0];
+    this->vertexAnatomical[0][1] = obj.vertexAnatomical[0][1];
+    this->vertexAnatomical[0][2] = obj.vertexAnatomical[0][2];
+    this->vertexAnatomical[1][0] = obj.vertexAnatomical[1][0];
+    this->vertexAnatomical[1][1] = obj.vertexAnatomical[1][1];
+    this->vertexAnatomical[1][2] = obj.vertexAnatomical[1][2];
     
-    this->posAnatomical[0] = this->posAnatomical[0];
-    this->posAnatomical[1] = this->posAnatomical[1];
-    this->posAnatomical[2] = this->posAnatomical[2];
+    this->posAnatomical[0] = obj.posAnatomical[0];
+    this->posAnatomical[1] = obj.posAnatomical[1];
+    this->posAnatomical[2] = obj.posAnatomical[2];
     
     this->thetaR = obj.thetaR;
     

@@ -1279,10 +1279,10 @@ Border::reviseReplaceSegment(SurfaceFile* surfaceFile,
                 Border trimmedSegment(*segment);
                 const float distanceTolerance = 1.0;
                 if (distanceOfFirstSegmentPointToThisBorder < distanceTolerance) {
-                    trimmedSegment.removeLastPoint();
+                    trimmedSegment.removeFirstPoint();
                 }
                 if (distanceOfLastSegmentPointToThisBorder < distanceTolerance) {
-                    trimmedSegment.removeFirstPoint();
+                    trimmedSegment.removeLastPoint();
                 }
                 const int32_t numTrimmedSegmentPoints = trimmedSegment.getNumberOfPoints();
                 

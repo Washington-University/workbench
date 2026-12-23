@@ -762,7 +762,7 @@ VolumeFileEditorDelegate::performDilateOrErode(const EditInfo& editInfo,
                                      * may exceed bounds of the volume
                                      */
                                     const int64_t iijjkk[3] = { ii, jj, kk };
-                                    float value = m_volumeFile->getValue(iijjkk);
+                                    float value = m_volumeFile->getValue(iijjkk, editInfo.m_mapIndex);
                                     
                                     /*
                                      * If dilating, look for voxels that are the

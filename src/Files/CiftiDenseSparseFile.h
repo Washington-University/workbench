@@ -21,6 +21,7 @@
  */
 /*LICENSE_END*/
 
+#include <array>
 #include <memory>
 
 #include "BoundingBox.h"
@@ -414,7 +415,15 @@ namespace caret {
         
         std::unique_ptr<Histogram> m_mapHistogram;
         
+        int32_t m_mapHistogramNumberOfBuckets = -1;
+        
         std::unique_ptr<Histogram> m_mapHistogramLimitedRange;
+        
+        int32_t m_mapHistogramLimitedRangeNumberOfBuckets = -1;
+        
+        std::array<float, 4> m_mapHistogramLimitedRangeLimits { 0.0f, 0.0f, 0.0f, 0.0f };
+        
+        bool m_mapHistogramLimitedRangeIncludeZeroValues = false;
         
         std::unique_ptr<FastStatistics> m_mapFastStatistics;
         
