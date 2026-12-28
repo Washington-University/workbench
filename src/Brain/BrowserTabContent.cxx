@@ -4433,6 +4433,28 @@ BrowserTabContent::applyMouseRotation(BrainOpenGLViewportContent* viewportConten
              || isChartTwoDisplayed()) {
         /* no rotation for chart */
     }
+    else if (isHistologyDisplayed()) {
+        /*
+         * Slice rotates about center of viewport and follows the mouse
+         */
+        int viewport[4];
+        viewportContent->getModelViewport(viewport);
+        const Vector3D viewportCenter(viewport[0] + (viewport[2] / 2.0),
+                                      viewport[1] + (viewport[3] / 2.0),
+                                      0.0);
+        const Vector3D mouseXY(mouseX, mouseY, 0.0);
+        const Vector3D previousMouseXY(mouseX - mouseDeltaX,
+                                       mouseY - mouseDeltaY,
+                                       0.0);
+        const float angleCCW(getMouseMovementAngleCCW(viewportCenter,
+                                                      mouseXY,
+                                                      previousMouseXY));
+        if (angleCCW != 0.0) {
+            Matrix4x4 flatRotationMatrix(m_histologyViewingTransformation->getFlatRotationMatrix());
+            flatRotationMatrix.rotateZ(angleCCW);
+            m_histologyViewingTransformation->setFlatRotationMatrix(flatRotationMatrix);
+        }
+    }
     else if (isMediaDisplayed()) {
         /* no rotation for media */
     }
@@ -5644,6 +5666,28 @@ BrowserTabContent::applyMouseTranslation(BrainOpenGLViewportContent* viewportCon
          */
         const GraphicsObjectToWindowTransform* transform(viewportContent->getHistologyGraphicsObjectToWindowTransform());
         CaretAssert(transform);
+        
+        const float rotationDegrees(transform->getModelviewRotationZ());
+        if (rotationDegrees != 0.0) {
+            /*
+             * Translation is applied before the view is rotated so remove
+             * the rotation from the mouse movement.  Orthographic bounds account
+             * for flipping of X and for positive-Y down.
+             */
+            const std::array<float, 4> orthoLRBT(transform->getOrthoLRBT());
+            const std::array<float, 4> viewport(transform->getViewport());
+            const float dx(mouseDX * (orthoLRBT[1] - orthoLRBT[0]) / viewport[2]);
+            const float dy(mouseDY * (orthoLRBT[3] - orthoLRBT[2]) / viewport[3]);
+            const float radians(MathFunctions::toRadians(rotationDegrees));
+            const float c(std::cos(radians));
+            const float s(std::sin(radians));
+            txyz[0] += ((dx * c) + (dy * s));
+            txyz[1] -= ((dy * c) - (dx * s));
+            m_histologyViewingTransformation->setTranslation(txyz);
+            updateYokedModelBrowserTabs();
+            return;
+        }
+        
         int32_t modelViewport[4];
         viewportContent->getModelViewport(modelViewport);
         const Vector3D topLeftViewport(modelViewport[0], modelViewport[1] + modelViewport[3], 0.0);
@@ -6426,6 +6470,11 @@ BrowserTabContent::saveToScene(const SceneAttributes* sceneAttributes,
     sceneClass->addChild(m_volumeSurfaceOutlineSetModel->saveToScene(sceneAttributes,
                                                                      "m_volumeSurfaceOutlineSetModel"));
 
+    /*
+     * Identifies scenes in which the histology flat rotation was displayed (see restoreFromScene())
+     */
+    sceneClass->addBoolean("histologyFlatRotationDisplayedFlag", true);
+    
     saveQuaternionToScene(sceneClass, "m_mprThreeRotationSeparateQuaternion", m_mprThreeRotationSeparateQuaternion);
     saveQuaternionToScene(sceneClass, "m_mprThreeAxialSeparateRotationQuaternion", m_mprThreeAxialSeparateRotationQuaternion);
     saveQuaternionToScene(sceneClass, "m_mprThreeCoronalSeparateRotationQuaternion", m_mprThreeCoronalSeparateRotationQuaternion);
@@ -6487,6 +6536,15 @@ BrowserTabContent::restoreFromScene(const SceneAttributes* sceneAttributes,
 
     m_sceneClassAssistant->restoreMembers(sceneAttributes,
                                           sceneClass);
+    
+    /*
+     * Older versions did not rotate histology but the flat rotation could be set, with
+     * no effect, by the Custom View dialog and was saved to scenes.  Remove it so that
+     * these scenes look the same as when they were created.
+     */
+    if ( ! sceneClass->getBooleanValue("histologyFlatRotationDisplayedFlag", false)) {
+        m_histologyViewingTransformation->setFlatRotationMatrix(Matrix4x4());
+    }
     
     /*
      * Tab number may change when 'm_sceneClassAssistant->restoreMembers' restores the tab number
@@ -8552,6 +8610,24 @@ bool
 BrowserTabContent::isHistologyFlipXEnabled() const
 {
     return m_histologyFlipXAxisFlag;
+}
+
+/**
+ * @return Rotation of histology in degrees, positive is counter-clockwise on the screen.
+ * It is exactly zero when there is no rotation.
+ */
+float
+BrowserTabContent::getHistologyRotationAngle() const
+{
+    double rotationX(0.0), rotationY(0.0), rotationZ(0.0);
+    m_histologyViewingTransformation->getFlatRotationMatrix().getRotation(rotationX,
+                                                                          rotationY,
+                                                                          rotationZ);
+    const double smallAngle(1.0e-3);
+    if (std::fabs(rotationZ) < smallAngle) {
+        return 0.0;
+    }
+    return rotationZ;
 }
 
 /**

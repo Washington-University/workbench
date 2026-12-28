@@ -23,6 +23,8 @@
 #include "ViewingTransformationToFitRegion.h"
 #undef __VIEWING_TRANSFORMATION_TO_FIT_REGION_DECLARE__
 
+#include <cmath>
+
 #include "BrainOpenGLViewportContent.h"
 #include "BrainOpenGLVolumeMprTwoDrawing.h"
 #include "BrainOpenGLVolumeObliqueSliceDrawing.h"
@@ -33,6 +35,7 @@
 #include "GraphicsObjectToWindowTransform.h"
 #include "GraphicsRegionSelectionBox.h"
 #include "HistologySlice.h"
+#include "MathFunctions.h"
 #include "OverlaySet.h"
 #include "VolumeMappableInterface.h"
 
@@ -493,8 +496,23 @@ ViewingTransformationToFitRegion::applyToMediaImage(const GraphicsObjectToWindow
     const float windowWidth(orthoLRBT[1] - orthoLRBT[0]);
     const float windowHeight(orthoLRBT[2] - orthoLRBT[3]); /* for images positive Y is down */
     
-    const float selectionWidth(m_selectedRegion->getSizeX());
-    const float selectionHeight(m_selectedRegion->getSizeY());
+    float selectionWidth(m_selectedRegion->getSizeX());
+    float selectionHeight(m_selectedRegion->getSizeY());
+    
+    /*
+     * If view is rotated, region is rotated in the window so
+     * use the size of the box that encloses the rotated region
+     */
+    const float rotationDegrees(transform->getModelviewRotationZ());
+    if (rotationDegrees != 0.0) {
+        const float radians(MathFunctions::toRadians(rotationDegrees));
+        const float absCos(std::fabs(std::cos(radians)));
+        const float absSin(std::fabs(std::sin(radians)));
+        const float width(selectionWidth);
+        const float height(selectionHeight);
+        selectionWidth  = (width * absCos) + (height * absSin);
+        selectionHeight = (width * absSin) + (height * absCos);
+    }
     
     bool resultValidFlag(false);
     

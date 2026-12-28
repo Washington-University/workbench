@@ -659,6 +659,8 @@ namespace caret {
         
         void setHistologyFlipXEnabled(const bool status);
         
+        float getHistologyRotationAngle() const;
+        
         bool isIdentificationUpdatesVolumeSlices() const;
         
         void setIdentificationUpdatesVolumeSlices(const bool status);

@@ -530,9 +530,6 @@ UserInputModeView::mouseLeftDrag(const MouseEvent& mouseEvent)
             CaretLogSevere("Chart viewport is invalid");
         }
     }
-    else if (browserTabContent->isHistologyDisplayed()) {
-        /* Nothing, selection box handled at beginning of function */
-    }
     else if (browserTabContent->isMediaDisplayed()) {
         /* Nothing, selection box handled at beginning of function */
     }

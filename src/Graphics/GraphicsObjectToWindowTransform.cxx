@@ -92,6 +92,7 @@ GraphicsObjectToWindowTransform::copyHelper(const GraphicsObjectToWindowTransfor
         m_inverseTransformMatrix.reset(new Matrix4x4(*transform.m_inverseTransformMatrix));
     }
     m_projectionMatrixArray = transform.m_projectionMatrixArray;
+    m_modelviewMatrix       = transform.m_modelviewMatrix;
     m_viewport              = transform.m_viewport;
     m_depthRange            = transform.m_depthRange;
     m_centerToEyeDistance   = transform.m_centerToEyeDistance;
@@ -488,6 +489,50 @@ std::array<float, 4>
 GraphicsObjectToWindowTransform::getOrthoLRBT() const
 {
     return m_orthoLRBT;
+}
+
+/**
+ * @return Rotation, in degrees, about the Z-axis in the modelview matrix.  It is
+ * exactly zero if there is no rotation.  Only valid when the modelview
+ * matrix contains just translation, uniform scaling, and rotation about the Z-axis
+ * (2D views such as histology and media).
+ */
+float
+GraphicsObjectToWindowTransform::getModelviewRotationZ() const
+{
+    const double degrees(MathFunctions::toDegrees(std::atan2(m_modelviewMatrix.getMatrixElement(1, 0),
+                                                             m_modelviewMatrix.getMatrixElement(0, 0))));
+    const double smallAngle(1.0e-5);
+    if (std::fabs(degrees) < smallAngle) {
+        return 0.0;
+    }
+    return degrees;
+}
+
+/**
+ * @return Matrix containing only the modelview matrix's rotation about the Z-axis, applied
+ * about the center of the orthographic projection (center of the viewport).  It is the
+ * identity matrix if there is no rotation.  See getModelviewRotationZ() for restrictions.
+ */
+Matrix4x4
+GraphicsObjectToWindowTransform::getRotationAboutOrthoCenterMatrix() const
+{
+    Matrix4x4 matrix;
+    const float degrees(getModelviewRotationZ());
+    if (degrees != 0.0) {
+        const double centerX((m_orthoLRBT[0] + m_orthoLRBT[1]) / 2.0);
+        const double centerY((m_orthoLRBT[2] + m_orthoLRBT[3]) / 2.0);
+        const double radians(MathFunctions::toRadians(degrees));
+        const double c(std::cos(radians));
+        const double s(std::sin(radians));
+        matrix.setMatrixElement(0, 0, c);
+        matrix.setMatrixElement(0, 1, -s);
+        matrix.setMatrixElement(1, 0, s);
+        matrix.setMatrixElement(1, 1, c);
+        matrix.setMatrixElement(0, 3, centerX - (c * centerX - s * centerY));
+        matrix.setMatrixElement(1, 3, centerY - (s * centerX + c * centerY));
+    }
+    return matrix;
 }
 
 

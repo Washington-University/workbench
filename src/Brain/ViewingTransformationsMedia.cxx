@@ -239,10 +239,11 @@ ViewingTransformationsMedia::scaleAboutMouse(const GraphicsObjectToWindowTransfo
      */
     if (dataXYValidFlag) {
         /*
-         * Get viewing coordinate at the location of mouse when mouse was first pressed
+         * Get viewing coordinate at the location of mouse when mouse was first pressed.
+         * Any rotation of the view is retained (matrix is identity if there is no rotation).
          */
-        Matrix4x4 identityMatrix;
-        auto newXform = transform->cloneWithNewModelViewMatrix(identityMatrix);
+        const Matrix4x4 rotationMatrix(transform->getRotationAboutOrthoCenterMatrix());
+        auto newXform = transform->cloneWithNewModelViewMatrix(rotationMatrix);
         float identityXYZ[3];
         newXform->inverseTransformPoint(mousePressXYZ, identityXYZ);
         

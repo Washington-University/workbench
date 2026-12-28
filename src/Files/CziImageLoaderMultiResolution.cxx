@@ -24,6 +24,7 @@
 #undef __CZI_IMAGE_LOADER_MULTI_RESOLUTION_DECLARE__
 
 #include <algorithm>
+#include <cmath>
 
 #include "CaretAssert.h"
 #include "CaretLogger.h"
@@ -311,7 +312,13 @@ CziImageLoaderMultiResolution::getLayerIndexForCurrentZoom(const CziImageFile::C
         }
             break;
     }
-    const float drawnPixelHeight = imageTopLeftWindow[1] - imageBottomLeftWindow[1];
+    /*
+     * If view is rotated, left side of image is not vertical in the window
+     */
+    const float drawnPixelHeight = ((transform->getModelviewRotationZ() != 0.0)
+                                    ? std::hypot(imageTopLeftWindow[0] - imageBottomLeftWindow[0],
+                                                 imageTopLeftWindow[1] - imageBottomLeftWindow[1])
+                                    : (imageTopLeftWindow[1] - imageBottomLeftWindow[1]));
     if (cziDebugFlag) std::cout << "Drawn pixel height: " << drawnPixelHeight << std::endl;
     
     const std::array<int32_t, 2> pyramidIndexRange(cziSceneInfo.getPyramidLayerIndexRange());
@@ -582,6 +589,31 @@ CziImageLoaderMultiResolution::getViewportPlaneCoordinates(const GraphicsObjectT
                                      viewport.y(),
                                      0.0,
                                      planeCoordAtBottomRight);
+    
+    if (transform->getModelviewRotationZ() != 0.0) {
+        /*
+         * View is rotated so sides of viewport are not aligned with the plane's
+         * axes.  Use the bounds of all four corners of the viewport.
+         */
+        Vector3D planeCoordAtTopRight;
+        transform->inverseTransformPoint(viewport.x() + viewport.width(),
+                                         viewport.y() + viewport.height(),
+                                         0.0,
+                                         planeCoordAtTopRight);
+        Vector3D planeCoordAtBottomLeft;
+        transform->inverseTransformPoint(viewport.x(),
+                                         viewport.y(),
+                                         0.0,
+                                         planeCoordAtBottomLeft);
+        const auto rangeX(std::minmax({ planeCoordAtTopLeft[0], planeCoordAtTopRight[0],
+                                        planeCoordAtBottomLeft[0], planeCoordAtBottomRight[0] }));
+        const auto rangeY(std::minmax({ planeCoordAtTopLeft[1], planeCoordAtTopRight[1],
+                                        planeCoordAtBottomLeft[1], planeCoordAtBottomRight[1] }));
+        return QRectF(rangeX.first,
+                      rangeY.first,
+                      rangeX.second - rangeX.first,
+                      rangeY.second - rangeY.first);
+    }
     
     /*
      * X, Y, Width, Height

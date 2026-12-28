@@ -61,6 +61,7 @@
 #include "HistologySlicesFile.h"
 #include "HistologySliceImage.h"
 #include "ImageFile.h"
+#include "MathFunctions.h"
 #include "MetaVolumeFile.h"
 #include "ModelHistology.h"
 #include "HistologyOverlaySet.h"
@@ -345,6 +346,22 @@ BrainOpenGLHistologySliceDrawing::draw(BrainOpenGLFixedPipeline* fixedPipelineDr
     
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
+    
+    /*
+     * Rotate about the center of the viewport.  Since Y is positive down, a positive
+     * OpenGL rotation is clockwise on the screen, unless X is also flipped.
+     */
+    const float rotationAngleCCW(m_browserTabContent->getHistologyRotationAngle());
+    if (rotationAngleCCW != 0.0) {
+        const float centerX((orthographicProjection.getLeft() + orthographicProjection.getRight()) / 2.0);
+        const float centerY((orthographicProjection.getBottom() + orthographicProjection.getTop()) / 2.0);
+        glTranslatef(centerX, centerY, 0.0);
+        glRotatef((m_browserTabContent->isHistologyFlipXEnabled()
+                   ? rotationAngleCCW
+                   : -rotationAngleCCW),
+                  0.0, 0.0, 1.0);
+        glTranslatef(-centerX, -centerY, 0.0);
+    }
     
     /*
      * Note on translation: Origin is at top left so a positive-Y translation
@@ -890,17 +907,29 @@ BrainOpenGLHistologySliceDrawing::drawCrosshairs(const GraphicsOrthographicProje
     glPushAttrib(GL_DEPTH_BUFFER_BIT);
     glDisable(GL_DEPTH_TEST);
     
-
+    const Vector3D centerXYZ(histologyCoordinate.getPlaneXYZ());
     
-    const float minX(orthographicsProjection.getLeft());
-    const float maxX(orthographicsProjection.getRight());
-    const float maxY(orthographicsProjection.getBottom());
-    const float minY(orthographicsProjection.getTop());
+    float minX(orthographicsProjection.getLeft());
+    float maxX(orthographicsProjection.getRight());
+    float maxY(orthographicsProjection.getBottom());
+    float minY(orthographicsProjection.getTop());
+    
+    const float rotationAngleCCW(m_browserTabContent->getHistologyRotationAngle());
+    if (rotationAngleCCW != 0.0) {
+        /*
+         * Lengthen crosshairs so that they reach the edges of the
+         * viewport when they are rotated
+         */
+        const float diagonal(std::hypot(maxX - minX, maxY - minY));
+        minX = centerXYZ[0] - diagonal;
+        maxX = centerXYZ[0] + diagonal;
+        minY = centerXYZ[1] - diagonal;
+        maxY = centerXYZ[1] + diagonal;
+    }
     
     const float* red(CaretColorEnum::toRGBA(CaretColorEnum::RED));
     const float* green(CaretColorEnum::toRGBA(CaretColorEnum::GREEN));
     
-    const Vector3D centerXYZ(histologyCoordinate.getPlaneXYZ());
     const float z(0.0);
     if (s_debugFlag) {
         std::cout << "Selected histology plane: " << AString::fromNumbers(histologyCoordinate.getPlaneXYZ()) << std::endl;
@@ -986,6 +1015,48 @@ BrainOpenGLHistologySliceDrawing::drawCrosshairs(const GraphicsOrthographicProje
                 annotationText.setTextColor(CaretColorEnum::CUSTOM);
                 annotationText.setCustomTextColor(foregroundRGBA.data());
                 annotationText.setCustomBackgroundColor(backgroundRGBA.data());
+                
+                if (rotationAngleCCW != 0.0) {
+                    /*
+                     * Move labels around the edge of the viewport so that each
+                     * label remains in the direction that it identifies
+                     */
+                    const float radians(MathFunctions::toRadians(rotationAngleCCW));
+                    const float insetPercentage(0.04);
+                    const float halfWidth((orthoWidth / 2.0f) - (orthoHeight * insetPercentage));
+                    const float halfHeight((orthoHeight / 2.0f) - (orthoHeight * insetPercentage));
+                    annotationText.setHorizontalAlignment(AnnotationTextAlignHorizontalEnum::CENTER);
+                    annotationText.setVerticalAlignment(AnnotationTextAlignVerticalEnum::MIDDLE);
+                    const std::vector<std::tuple<AString, float, float>> labels {
+                        { westText,  -1.0f,  0.0f },
+                        { eastText,   1.0f,  0.0f },
+                        { southText,  0.0f, -1.0f },
+                        { northText,  0.0f,  1.0f }
+                    };
+                    for (const auto& label : labels) {
+                        const AString& text(std::get<0>(label));
+                        if (text.isEmpty()) {
+                            continue;
+                        }
+                        const float dx((std::get<1>(label) * std::cos(radians)) - (std::get<2>(label) * std::sin(radians)));
+                        const float dy((std::get<1>(label) * std::sin(radians)) + (std::get<2>(label) * std::cos(radians)));
+                        const float tiny(1.0e-6);
+                        const float distance(std::min(halfWidth  / std::max(std::fabs(dx), tiny),
+                                                      halfHeight / std::max(std::fabs(dy), tiny)));
+                        annotationText.setText(text);
+                        m_fixedPipelineDrawing->drawTextAtViewportCoords((orthoWidth / 2.0f) + (dx * distance),
+                                                                         (orthoHeight / 2.0f) + (dy * distance),
+                                                                         annotationText);
+                    }
+                    
+                    /*
+                     * Labels have been drawn
+                     */
+                    westText.clear();
+                    eastText.clear();
+                    southText.clear();
+                    northText.clear();
+                }
                 
                 if ( ! westText.isEmpty()) {
                     annotationText.setHorizontalAlignment(AnnotationTextAlignHorizontalEnum::LEFT);
