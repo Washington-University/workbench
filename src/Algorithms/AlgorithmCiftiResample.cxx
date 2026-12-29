@@ -1043,9 +1043,9 @@ namespace
                             {
                                 for (int n = 0; n < 6; ++n)
                                 {
-                                    VoxelIJK thisVoxel = VoxelIJK(i + neighbors[j * 3 + 0],
-                                                                j + neighbors[j * 3 + 1],
-                                                                k + neighbors[j * 3 + 2]);
+                                    VoxelIJK thisVoxel = VoxelIJK(i + neighbors[n * 3 + 0],
+                                                                j + neighbors[n * 3 + 1],
+                                                                k + neighbors[n * 3 + 2]);
                                     if (ROIDilate.indexValid(thisVoxel.m_ijk) &&
                                         ROIDilate.getValue(thisVoxel.m_ijk) == 0.0f)//trick: if it is merely touching an FOV edge, cubic won't cause ringing there, so ignore that voxel
                                     {

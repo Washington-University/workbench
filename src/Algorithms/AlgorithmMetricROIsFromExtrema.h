@@ -35,7 +35,7 @@ namespace caret {
     class AlgorithmMetricROIsFromExtrema : public AbstractAlgorithm
     {
         AlgorithmMetricROIsFromExtrema();
-        void processMap(const float* data, std::vector<float>& excludeDists, std::vector<int32_t> excludeSouces, std::vector<std::map<int32_t, float> >& roiLists,
+        void processMap(const float* data, std::vector<float>& excludeDists, std::vector<int32_t>& excludeSouces, std::vector<std::map<int32_t, float> >& roiLists,
                         int64_t& mapCounter, CaretPointer<GeodesicHelper>& myHelp, const float& limit, const float* roiData, const OverlapLogicEnum::Enum& overlapType, const int& numNodes);
     protected:
         static float getSubAlgorithmWeight();

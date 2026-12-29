@@ -99,6 +99,8 @@ namespace caret {
         
         void writeTextToOutputStream(const AString& text);
         
+        void writePrintableText(const AString& text);
+        
     private:
         enum OutputStreamType {
             OUTPUT_STREAM_Q_TEXT_STREAM,
