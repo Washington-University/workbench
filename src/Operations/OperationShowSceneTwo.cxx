@@ -718,7 +718,7 @@ OperationShowSceneTwo::useParameters(OperationParameters* myParams,
          */
         if ((rotateSurfaceCiftiLabelFile != NULL)
             && (rotateSurfaceMapIndex >= 0)
-            && (rotateSurfaceLabelKey > 0)) {
+            && (rotateSurfaceLabelKey >= 0)) {
             rotateSurfaceToCiftiLabelValidFlag = true;
         }
     }
@@ -985,7 +985,7 @@ OperationShowSceneTwo::useParameters(OperationParameters* myParams,
             const bool createIfNotFound(false);
             const BrainStructure* bs(brain->getBrainStructure(rotateSurfaceStructure,
                                                               createIfNotFound));
-            const int32_t surfaceNumberOfNodes(bs->getNumberOfNodes());
+            const int32_t surfaceNumberOfNodes((bs != NULL) ? bs->getNumberOfNodes() : 0);
            
             std::vector<int32_t> surfaceNodeIndices;
             rotateSurfaceCiftiLabelFile->getNodeIndicesWithLabelKey(rotateSurfaceStructure,

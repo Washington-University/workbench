@@ -97,6 +97,8 @@ namespace
                 }
             }
         }
+        if (in.empty()) throw AlgorithmException("roi column contains no vertices");
+        if (negatives && out.empty()) throw AlgorithmException("roi column contains every vertex, can't compute negative distances");
         vector<float> ret;
         myHelp->getGeoFromNodeList(in, ret, NULL, !naive);
         if (negatives)

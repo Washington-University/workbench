@@ -101,7 +101,7 @@ CommandClassCreateEnum::executeOperation(ProgramParameters& parameters)
 {
     const AString enumClassName = parameters.nextString("Enum Class Name");
     std::vector<AString> enumValueNames;
-    enumValueNames.push_back(parameters.nextString("enum-name-1"));
+    enumValueNames.push_back(parameters.nextString("enum-name-1").toUpper());
 
     bool autoNumberFlag(true);
 
@@ -132,6 +132,7 @@ CommandClassCreateEnum::executeOperation(ProgramParameters& parameters)
             if (extraEnumsCount <= 0) {
                 msg.appendWithNewLine("Extra enums count is invalid.");
             }
+            if ( ! msg.isEmpty()) throw CommandException(msg);
         }
         else if (paramValue == "-no-auto-number") {
             autoNumberFlag = false;
