@@ -412,6 +412,7 @@ GiftiDataArray::clear()
    externalFileName = "";
    externalFileOffset = 0;
    minMaxFloatValuesValid = false;
+   minMaxIntValuesValid = false;
    minMaxPercentageValuesValid = false;
    
     if (this->paletteColorMapping != NULL) {
