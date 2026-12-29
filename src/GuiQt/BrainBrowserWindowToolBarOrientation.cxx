@@ -315,7 +315,8 @@ BrainBrowserWindowToolBarOrientation::BrainBrowserWindowToolBarOrientation(const
      */
     m_selectRegionAction = new WorkbenchAction(WorkbenchIconTypeEnum::ORIENTATION_REGION,
                                                this);
-    m_selectRegionAction->setToolTip("<html>Select region by dragging mouse to form a rectangle</html>");
+    m_selectRegionAction->setToolTip("<html>Select region by dragging mouse to form a rectangle.  "
+                                     "When off, dragging mouse in a histology tab rotates the slice.</html>");
     QObject::connect(m_selectRegionAction, &QAction::triggered,
                      this, &BrainBrowserWindowToolBarOrientation::selectRegionActionTriggered);
     m_selectRegionAction->setCheckable(true);

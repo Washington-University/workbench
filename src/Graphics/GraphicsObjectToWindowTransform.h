@@ -105,6 +105,10 @@ namespace caret {
         
         std::array<float, 4> getOrthoLRBT() const;
         
+        float getModelviewRotationZ() const;
+        
+        Matrix4x4 getRotationAboutOrthoCenterMatrix() const;
+        
         // ADD_NEW_METHODS_HERE
 
     private:
