@@ -174,6 +174,9 @@ SceneFile::insertNewScene(Scene* newScene,
     CaretAssert(newScene);
     CaretAssert(insertAboveThisScene);
     
+    newScene->getSceneInfo()->setDateTimeUtcCreatedToCurrentTime();
+    newScene->getSceneInfo()->setDateTimeUtcModifiedToCurrentTime();
+    
     std::vector<Scene*> tempSceneVector;
     bool newSceneInsertedFlag = false;
     
