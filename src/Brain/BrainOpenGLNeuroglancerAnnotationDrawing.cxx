@@ -549,6 +549,13 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations(const DrawType draw
                 case DrawType::HISTOLOGY:
                 {
                     CaretAssert(histologySlice);
+                    /*
+                     * Test distance first since conversion to 'histology plane' is slow
+                     */
+                    const Vector3D xyzOnPlane(histologySlice->getStereotaxicPlane().projectPointToPlane(xyz));
+                    if ((xyz - xyzOnPlane).length() >= halfSliceThickness) {
+                        break;
+                    }
                     Vector3D xyzOnSlice;
                     /*
                      * Need to convert stereotaxic to 'histology plane' XYZ
