@@ -1149,7 +1149,7 @@ UserInputModeView::gestureEvent(const GestureEvent& gestureEvent)
                     else {
                         browserTabContent->applyMouseScaling(viewportContent,
                                                              gestureEvent.getStartCenterX(),
-                                                             gestureEvent.getStartCenterX(),
+                                                             gestureEvent.getStartCenterY(),
                                                              0.0f,
                                                              scaleFactor);
                     }
