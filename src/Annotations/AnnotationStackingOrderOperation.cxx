@@ -246,17 +246,9 @@ AnnotationStackingOrderOperation::runOrdering(const AnnotationStackingOrderTypeE
                 switch (m_mode) {
                     case Mode::MODE_APPLY_NEW_ORDER_TO_ANNOTAIONS:
                     {
-                        AnnotationTwoCoordinateShape* oneDim = ann->castToTwoCoordinateShape();
-                        AnnotationOneCoordinateShape* twoDim = ann->castToOneCoordinateShape();
-                        if (oneDim != NULL) {
-                            setCoordinateZ(oneDim->getStartCoordinate(), orderValue);
-                            setCoordinateZ(oneDim->getEndCoordinate(), orderValue);
-                        }
-                        else if (twoDim != NULL) {
-                            setCoordinateZ(twoDim->getCoordinate(), orderValue);
-                        }
-                        else {
-                            CaretAssert(0);
+                        const int32_t numCoords(ann->getNumberOfCoordinates());
+                        for (int32_t iCoord = 0; iCoord < numCoords; iCoord++) {
+                            setCoordinateZ(ann->getCoordinate(iCoord), orderValue);
                         }
                         break;
                     }
@@ -386,17 +378,9 @@ AnnotationStackingOrderOperation::preOrderAnnotations(std::vector<OrderInfo>& an
             case AnnotationTypeEnum::POLYLINE:
             case AnnotationTypeEnum::TEXT:
             {
-                const AnnotationTwoCoordinateShape* oneDim = ann->castToTwoCoordinateShape();
-                const AnnotationOneCoordinateShape* twoDim = ann->castToOneCoordinateShape();
                 float xyz[3] { 0.0, 0.0, 0.0 };
-                if (oneDim != NULL) {
-                    oneDim->getStartCoordinate()->getXYZ(xyz);
-                }
-                else if (twoDim != NULL) {
-                    twoDim->getCoordinate()->getXYZ(xyz);
-                }
-                else {
-                    CaretAssert(0);
+                if (ann->getNumberOfCoordinates() > 0) {
+                    ann->getCoordinate(0)->getXYZ(xyz);
                 }
                 /*
                  * Coords are float but stack order is integer so scale the coord
