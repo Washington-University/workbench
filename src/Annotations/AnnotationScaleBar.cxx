@@ -168,6 +168,7 @@ AnnotationScaleBar::copyHelperAnnotationScaleBar(const AnnotationScaleBar& obj)
     m_fontPercentViewportHeight = obj.m_fontPercentViewportHeight;
     m_positionMode              = obj.m_positionMode;
     m_displayedFlag             = obj.m_displayedFlag;
+    m_lengthTextLocation        = obj.m_lengthTextLocation;
     m_colorText           = obj.m_colorText;
     m_customColorText[0]  = obj.m_customColorText[0];
     m_customColorText[1]  = obj.m_customColorText[1];
