@@ -49,7 +49,7 @@ namespace caret {
         
         EventModelSurfaceGet& operator=(const EventModelSurfaceGet&);
         
-        ModelSurface* m_modelSurface;
+        ModelSurface* m_modelSurface = NULL;
         
         const Surface* surface;
     };
