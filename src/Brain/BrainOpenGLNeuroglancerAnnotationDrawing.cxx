@@ -23,6 +23,8 @@
 #include "BrainOpenGLNeuroglancerAnnotationDrawing.h"
 #undef __BRAIN_OPEN_G_L_NEUROGLANCER_ANNOTATION_DRAWING_DECLARE__
 
+#include <cmath>
+
 #include "Brain.h"
 #include "BrainOpenGLFixedPipeline.h"
 #include "CaretAssert.h"
@@ -414,21 +416,30 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations(const DrawType draw
     const bool volumeSliceFlag((drawType == DrawType::VOLUME_MPR)
                                || (drawType == DrawType::VOLUME_OBLIQUE)
                                || (drawType == DrawType::VOLUME_ORTHOGONAL));
-    if (( ! selectFlag)
-        && (drawType != DrawType::HISTOLOGY)
-        && ( ! DeveloperFlagsEnum::isFlag(DeveloperFlagsEnum::DEVELOPER_FLAG_NEUROGLANCER_ANNOTATIONS))
-        && (( ! volumeSliceFlag)
-            || ((distanceFromVolumeSliceTolerance > 0.0) && (maximumClipPlanes >= 8)))) {
+    const bool useBuffersFlag((drawType != DrawType::HISTOLOGY)
+                              && ( ! DeveloperFlagsEnum::isFlag(DeveloperFlagsEnum::DEVELOPER_FLAG_NEUROGLANCER_ANNOTATIONS))
+                              && (( ! volumeSliceFlag)
+                                  || ((distanceFromVolumeSliceTolerance > 0.0) && (maximumClipPlanes >= 8))));
+    int32_t fileIndex(-1);
+    int32_t annIndex(-1);
+    float depth = -1.0;
+    if (useBuffersFlag) {
         if ((drawType != DrawType::WHOLE_BRAIN)
             || (underlayVolume != NULL)) {
             drawPointBuffers(allNeuroAnnFiles,
                              (volumeSliceFlag ? &plane : NULL),
                              distanceFromVolumeSliceTolerance,
                              100.0,
-                             symbolScale);
+                             symbolScale,
+                             (selectFlag ? fixedPipelineDrawing : NULL),
+                             fileIndex,
+                             annIndex,
+                             depth);
         }
-        glPopAttrib();
-        return;
+        if ( ! selectFlag) {
+            glPopAttrib();
+            return;
+        }
     }
     
     /*
@@ -462,7 +473,7 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations(const DrawType draw
     /*
      * Process each neuroglancer annotation file
      */
-    for (int32_t iFile = 0; iFile < numberOfNeuroAnnFiles; iFile++) {
+    for (int32_t iFile = 0; (iFile < numberOfNeuroAnnFiles) && ( ! useBuffersFlag); iFile++) {
         CaretAssertVectorIndex(allNeuroAnnFiles, iFile);
         const NeuroglancerAnnotationFile* neuroAnnFile(allNeuroAnnFiles[iFile]);
         CaretAssert(neuroAnnFile);
@@ -641,15 +652,14 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations(const DrawType draw
     glPopAttrib();
 
     if (selectFlag) {
-        int32_t fileIndex(-1);
-        int32_t annIndex(-1);
-        float depth = -1.0;
-        fixedPipelineDrawing->getIndexFromColorSelection(SelectionItemDataTypeEnum::NEUROGLANCER_ANNOTATION,
-                                                         fixedPipelineDrawing->mouseX,
-                                                         fixedPipelineDrawing->mouseY,
-                                                         fileIndex,
-                                                         annIndex,
-                                                         depth);
+        if ( ! useBuffersFlag) {
+            fixedPipelineDrawing->getIndexFromColorSelection(SelectionItemDataTypeEnum::NEUROGLANCER_ANNOTATION,
+                                                             fixedPipelineDrawing->mouseX,
+                                                             fixedPipelineDrawing->mouseY,
+                                                             fileIndex,
+                                                             annIndex,
+                                                             depth);
+        }
         if (fileIndex >= 0) {
             NeuroglancerAnnotationFile* neuroAnnFile(brain->getNeuroglancerAnnotationFile(fileIndex));
             CaretAssert(neuroAnnFile);
@@ -736,13 +746,25 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations(const DrawType draw
  *    Annotations are drawn between the slice and this distance in front of the slice
  * @param pointSize
  *    Size of points
+ * @param identificationDrawing
+ *    If not NULL, find the annotation at the mouse instead of drawing in color
+ * @param fileIndexOut
+ *    Index of file containing annotation at the mouse
+ * @param annotationIndexOut
+ *    Index of annotation at the mouse
+ * @param depthOut
+ *    Depth of annotation at the mouse
  */
 void
 BrainOpenGLNeuroglancerAnnotationDrawing::drawPointBuffers(const std::vector<NeuroglancerAnnotationFile*>& neuroAnnFiles,
                                                            const Plane* volumeSlicePlane,
                                                            const float distanceFromVolumeSliceTolerance,
                                                            const float maximumDepthOffset,
-                                                           const float pointSize)
+                                                           const float pointSize,
+                                                           BrainOpenGLFixedPipeline* identificationDrawing,
+                                                           int32_t& fileIndexOut,
+                                                           int32_t& annotationIndexOut,
+                                                           float& depthOut)
 {
     glPushAttrib(GL_TRANSFORM_BIT);
     glMatrixMode(GL_MODELVIEW);
@@ -783,11 +805,37 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawPointBuffers(const std::vector<Neu
         glEnable(GL_CLIP_PLANE0 + 7);
     }
     
-    for (const NeuroglancerAnnotationFile* file : neuroAnnFiles) {
-        GraphicsPrimitiveV3fC4ub* primitive(file->getDisplayedAnnotationsPrimitive());
+    const int32_t numFiles(neuroAnnFiles.size());
+    for (int32_t iFile = 0; iFile < numFiles; iFile++) {
+        const NeuroglancerAnnotationFile* file(neuroAnnFiles[iFile]);
+        GraphicsPrimitiveV3fC4ub* primitive(file->getDisplayedAnnotationsPrimitive(identificationDrawing != NULL));
         primitive->setPointDiameter(GraphicsPrimitive::PointSizeType::PIXELS,
                                     pointSize);
+        if (identificationDrawing != NULL) {
+            /*
+             * Depth is not cleared so that a pixel is only colored
+             * if this file is nearer than the previous files
+             */
+            glClear(GL_COLOR_BUFFER_BIT);
+        }
         GraphicsEngineDataOpenGL::draw(primitive);
+        
+        float depth(0.0);
+        float rgba[4];
+        if ((identificationDrawing != NULL)
+            && identificationDrawing->getPixelDepthAndRGBA(identificationDrawing->mouseX,
+                                                           identificationDrawing->mouseY,
+                                                           depth,
+                                                           rgba)) {
+            const int32_t index((std::lround(rgba[0] * 255.0) << 16)
+                                + (std::lround(rgba[1] * 255.0) << 8)
+                                + std::lround(rgba[2] * 255.0));
+            if (index < file->getNumberOfAnnotations()) {
+                fileIndexOut = iFile;
+                annotationIndexOut = index;
+                depthOut = depth;
+            }
+        }
     }
     
     glPopMatrix();

@@ -125,7 +125,7 @@ namespace caret {
         
         void updateAnnotationsXYZ();
         
-        GraphicsPrimitiveV3fC4ub* getDisplayedAnnotationsPrimitive() const;
+        GraphicsPrimitiveV3fC4ub* getDisplayedAnnotationsPrimitive(const bool identificationFlag) const;
         
         // ADD_NEW_METHODS_HERE
 
@@ -168,6 +168,8 @@ namespace caret {
         mutable bool m_annotationColoringValidFlag = false;
         
         mutable std::unique_ptr<GraphicsPrimitiveV3fC4ub> m_displayedAnnotationsPrimitive;
+        
+        mutable std::unique_ptr<GraphicsPrimitiveV3fC4ub> m_identificationPrimitive;
         
         friend class NeuroglancerAnnotationFileImporter;
     };

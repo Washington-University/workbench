@@ -115,7 +115,11 @@ namespace caret {
                               const Plane* volumeSlicePlane,
                               const float distanceFromVolumeSliceTolerance,
                               const float maximumDepthOffset,
-                              const float pointSize);
+                              const float pointSize,
+                              BrainOpenGLFixedPipeline* identificationDrawing,
+                              int32_t& fileIndexOut,
+                              int32_t& annotationIndexOut,
+                              float& depthOut);
         
         void drawSquare(const float size);
         

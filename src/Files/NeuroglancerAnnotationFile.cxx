@@ -750,27 +750,42 @@ NeuroglancerAnnotationFile::updateDisplayedAnnotations()
         m_annotations[i]->updateDisplayedStatus(allPropInfos);
     }
     m_displayedAnnotationsPrimitive.reset();
+    m_identificationPrimitive.reset();
 }
 
 /**
  * @return Points primitive containing the displayed annotations.  It is kept (so that its
  * OpenGL buffers are reused) until coloring or display status of the annotations changes.
+ * @param identificationFlag
+ *    If true, the RGB color of each point is the index of its annotation
  */
 GraphicsPrimitiveV3fC4ub*
-NeuroglancerAnnotationFile::getDisplayedAnnotationsPrimitive() const
+NeuroglancerAnnotationFile::getDisplayedAnnotationsPrimitive(const bool identificationFlag) const
 {
-    if ( ! m_displayedAnnotationsPrimitive) {
-        m_displayedAnnotationsPrimitive.reset(new GraphicsPrimitiveV3fC4ub(GraphicsPrimitive::PrimitiveType::OPENGL_POINTS));
-        m_displayedAnnotationsPrimitive->setUsageTypeAll(GraphicsPrimitive::UsageType::MODIFIED_ONCE_DRAWN_MANY_TIMES);
-        m_displayedAnnotationsPrimitive->reserveForNumberOfVertices(m_annotations.size());
-        for (const auto& ann : m_annotations) {
+    std::unique_ptr<GraphicsPrimitiveV3fC4ub>& primitive(identificationFlag
+                                                         ? m_identificationPrimitive
+                                                         : m_displayedAnnotationsPrimitive);
+    if ( ! primitive) {
+        primitive.reset(new GraphicsPrimitiveV3fC4ub(GraphicsPrimitive::PrimitiveType::OPENGL_POINTS));
+        primitive->setUsageTypeAll(GraphicsPrimitive::UsageType::MODIFIED_ONCE_DRAWN_MANY_TIMES);
+        primitive->setReleaseInstanceDataMode(GraphicsPrimitive::ReleaseInstanceDataMode::ENABLED);
+        const int32_t numAnn(m_annotations.size());
+        primitive->reserveForNumberOfVertices(numAnn);
+        for (int32_t i = 0; i < numAnn; i++) {
+            const NeuroglancerAnnotation* ann(m_annotations[i].get());
             if (ann->isDisplayed()) {
-                m_displayedAnnotationsPrimitive->addVertex(ann->getIJK(),
-                                                           ann->getRgba());
+                const uint8_t indexRGBA[4] {
+                    static_cast<uint8_t>(i >> 16),
+                    static_cast<uint8_t>(i >> 8),
+                    static_cast<uint8_t>(i),
+                    255
+                };
+                primitive->addVertex(ann->getIJK(),
+                                     (identificationFlag ? indexRGBA : ann->getRgba()));
             }
         }
     }
-    return m_displayedAnnotationsPrimitive.get();
+    return primitive.get();
 }
 
 void
