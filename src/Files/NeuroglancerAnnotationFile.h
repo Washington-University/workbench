@@ -33,6 +33,7 @@ namespace caret {
     class ComboBoxItemInterface;
     class FeatureLabelGroup;
     class FeatureLabelGroupTree;
+    class GraphicsPrimitiveV3fC4ub;
     class NeuroglancerAnnotation;
     class NeuroglancerPropertyInfo;
     class SceneClassAssistant;
@@ -124,6 +125,8 @@ namespace caret {
         
         void updateAnnotationsXYZ();
         
+        GraphicsPrimitiveV3fC4ub* getDisplayedAnnotationsPrimitive() const;
+        
         // ADD_NEW_METHODS_HERE
 
     protected:
@@ -163,6 +166,8 @@ namespace caret {
         mutable NeuroglancerPropertyInfo* m_selectedColorProperty = NULL;
         
         mutable bool m_annotationColoringValidFlag = false;
+        
+        mutable std::unique_ptr<GraphicsPrimitiveV3fC4ub> m_displayedAnnotationsPrimitive;
         
         friend class NeuroglancerAnnotationFileImporter;
     };

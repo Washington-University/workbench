@@ -34,6 +34,7 @@ namespace caret {
     class BrainOpenGLFixedPipeline;
     class HistologySlice;
     class HistologySlicesFile;
+    class NeuroglancerAnnotationFile;
     class Plane;
     class Surface;
     class VolumeMappableInterface;
@@ -110,6 +111,12 @@ namespace caret {
                                 const VolumeSliceViewPlaneEnum::Enum sliceViewPlane,
                                 const float sliceThickness);
 
+        void drawPointBuffers(const std::vector<NeuroglancerAnnotationFile*>& neuroAnnFiles,
+                              const Plane* volumeSlicePlane,
+                              const float distanceFromVolumeSliceTolerance,
+                              const float maximumDepthOffset,
+                              const float pointSize);
+        
         void drawSquare(const float size);
         
         

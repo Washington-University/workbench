@@ -405,6 +405,33 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations(const DrawType draw
     glEnable(GL_DEPTH_TEST);
     
     /*
+     * Except for the modes below, points are drawn using OpenGL buffers that
+     * are kept in the file.  Volume slices need two clipping planes in addition
+     * to the six that may be used for the tab's clipping.
+     */
+    GLint maximumClipPlanes(0);
+    glGetIntegerv(GL_MAX_CLIP_PLANES, &maximumClipPlanes);
+    const bool volumeSliceFlag((drawType == DrawType::VOLUME_MPR)
+                               || (drawType == DrawType::VOLUME_OBLIQUE)
+                               || (drawType == DrawType::VOLUME_ORTHOGONAL));
+    if (( ! selectFlag)
+        && (drawType != DrawType::HISTOLOGY)
+        && ( ! DeveloperFlagsEnum::isFlag(DeveloperFlagsEnum::DEVELOPER_FLAG_NEUROGLANCER_ANNOTATIONS))
+        && (( ! volumeSliceFlag)
+            || ((distanceFromVolumeSliceTolerance > 0.0) && (maximumClipPlanes >= 8)))) {
+        if ((drawType != DrawType::WHOLE_BRAIN)
+            || (underlayVolume != NULL)) {
+            drawPointBuffers(allNeuroAnnFiles,
+                             (volumeSliceFlag ? &plane : NULL),
+                             distanceFromVolumeSliceTolerance,
+                             100.0,
+                             symbolScale);
+        }
+        glPopAttrib();
+        return;
+    }
+    
+    /*
      * Code is fastest if there is one call each to glBegin/glEnd.
      * If there is a call to these functions when drawing each annotation
      * the code will be about 10 times slower.
@@ -695,6 +722,76 @@ BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations(const DrawType draw
     }
     
     fixedPipelineDrawing->checkForOpenGLError(NULL, "At end BrainOpenGLNeuroglancerAnnotationDrawing::drawAllAnnotations())");
+}
+
+/**
+ * Draw the displayed annotations using the OpenGL buffers in each file
+ * @param neuroAnnFiles
+ *    The neuroglancer annotation files
+ * @param volumeSlicePlane
+ *    Plane of volume slice or NULL if not drawing on a volume slice
+ * @param distanceFromVolumeSliceTolerance
+ *    Annotations within this distance of the volume slice are drawn
+ * @param maximumDepthOffset
+ *    Annotations are drawn between the slice and this distance in front of the slice
+ * @param pointSize
+ *    Size of points
+ */
+void
+BrainOpenGLNeuroglancerAnnotationDrawing::drawPointBuffers(const std::vector<NeuroglancerAnnotationFile*>& neuroAnnFiles,
+                                                           const Plane* volumeSlicePlane,
+                                                           const float distanceFromVolumeSliceTolerance,
+                                                           const float maximumDepthOffset,
+                                                           const float pointSize)
+{
+    glPushAttrib(GL_TRANSFORM_BIT);
+    glMatrixMode(GL_MODELVIEW);
+    glPushMatrix();
+    glDisable(GL_LIGHTING);
+    
+    if (volumeSlicePlane != NULL) {
+        /*
+         * Same as projecting each annotation to the plane and then remapping its distance
+         * from [-tolerance, tolerance] to [0, maximumDepthOffset] in front of the plane.
+         */
+        const Vector3D origin(0.0, 0.0, 0.0);
+        const Vector3D n(volumeSlicePlane->getNormalVector());
+        const Vector3D originOnPlane(volumeSlicePlane->projectPointToPlane(origin));
+        const double originDistance(volumeSlicePlane->signedDistanceToPlane(origin));
+        const double tolerance(distanceFromVolumeSliceTolerance);
+        const double scale(maximumDepthOffset / (2.0 * tolerance));
+        
+        GLdouble m[16];
+        for (int32_t col = 0; col < 3; col++) {
+            for (int32_t row = 0; row < 3; row++) {
+                m[col * 4 + row] = ((row == col) ? 1.0 : 0.0) + ((scale - 1.0) * n[row] * n[col]);
+            }
+            m[col * 4 + 3] = 0.0;
+            m[12 + col] = originOnPlane[col] + ((originDistance + tolerance) * scale * n[col]);
+        }
+        m[15] = 1.0;
+        glMultMatrixd(m);
+        
+        /*
+         * Remove annotations that are not within the tolerance
+         */
+        const GLdouble minimumPlane[4] = { n[0], n[1], n[2], tolerance + originDistance };
+        const GLdouble maximumPlane[4] = { -n[0], -n[1], -n[2], tolerance - originDistance };
+        glClipPlane(GL_CLIP_PLANE0 + 6, minimumPlane);
+        glClipPlane(GL_CLIP_PLANE0 + 7, maximumPlane);
+        glEnable(GL_CLIP_PLANE0 + 6);
+        glEnable(GL_CLIP_PLANE0 + 7);
+    }
+    
+    for (const NeuroglancerAnnotationFile* file : neuroAnnFiles) {
+        GraphicsPrimitiveV3fC4ub* primitive(file->getDisplayedAnnotationsPrimitive());
+        primitive->setPointDiameter(GraphicsPrimitive::PointSizeType::PIXELS,
+                                    pointSize);
+        GraphicsEngineDataOpenGL::draw(primitive);
+    }
+    
+    glPopMatrix();
+    glPopAttrib();
 }
 
 /**

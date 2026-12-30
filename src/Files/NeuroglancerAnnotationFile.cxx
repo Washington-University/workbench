@@ -36,6 +36,7 @@
 #include "FeatureLabelGroup.h"
 #include "FeatureLabelGroupTree.h"
 #include "GiftiMetaData.h"
+#include "GraphicsPrimitiveV3fC4ub.h"
 #include "NeuroglancerAnnotation.h"
 #include "NeuroglancerAnnotationFileImporter.h"
 #include "NeuroglancerPropertyInfo.h"
@@ -402,6 +403,7 @@ NeuroglancerAnnotationFile::updateColoring()
     if (m_annotationColoringValidFlag) {
         return;
     }
+    m_displayedAnnotationsPrimitive.reset();
  
     const NeuroglancerPropertyInfo* colorProperty(getSelectedColorProperty());
     if (colorProperty != NULL) {
@@ -747,6 +749,28 @@ NeuroglancerAnnotationFile::updateDisplayedAnnotations()
         CaretAssertVectorIndex(m_annotations, i);
         m_annotations[i]->updateDisplayedStatus(allPropInfos);
     }
+    m_displayedAnnotationsPrimitive.reset();
+}
+
+/**
+ * @return Points primitive containing the displayed annotations.  It is kept (so that its
+ * OpenGL buffers are reused) until coloring or display status of the annotations changes.
+ */
+GraphicsPrimitiveV3fC4ub*
+NeuroglancerAnnotationFile::getDisplayedAnnotationsPrimitive() const
+{
+    if ( ! m_displayedAnnotationsPrimitive) {
+        m_displayedAnnotationsPrimitive.reset(new GraphicsPrimitiveV3fC4ub(GraphicsPrimitive::PrimitiveType::OPENGL_POINTS));
+        m_displayedAnnotationsPrimitive->setUsageTypeAll(GraphicsPrimitive::UsageType::MODIFIED_ONCE_DRAWN_MANY_TIMES);
+        m_displayedAnnotationsPrimitive->reserveForNumberOfVertices(m_annotations.size());
+        for (const auto& ann : m_annotations) {
+            if (ann->isDisplayed()) {
+                m_displayedAnnotationsPrimitive->addVertex(ann->getIJK(),
+                                                           ann->getRgba());
+            }
+        }
+    }
+    return m_displayedAnnotationsPrimitive.get();
 }
 
 void
