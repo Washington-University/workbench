@@ -146,10 +146,6 @@ FeatureBase::setCheckStateFromChildren()
                 partiallyCheckedFlag = true;
                 break;
         }
-        
-        if (partiallyCheckedFlag) {
-            break;
-        }
     }
     
     Qt::CheckState childrenCheckState(Qt::Unchecked);
