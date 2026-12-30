@@ -1654,16 +1654,16 @@ SceneFile::SceneSortingComparator::operator()(const Scene* a,
             result = false;
             break;
         case SceneSortingModeEnum::DATE_CREATED_NEWEST:
-            result = ( ! compareDatesOldest(a->getSceneInfo()->getDateTimeUtcCreated(),
-                                            b->getSceneInfo()->getDateTimeUtcCreated()));
+            result = compareDatesOldest(b->getSceneInfo()->getDateTimeUtcCreated(),
+                                        a->getSceneInfo()->getDateTimeUtcCreated());
             break;
         case SceneSortingModeEnum::DATE_CREATED_OLDEST:
             result = (compareDatesOldest(a->getSceneInfo()->getDateTimeUtcCreated(),
                                          b->getSceneInfo()->getDateTimeUtcCreated()));
             break;
         case SceneSortingModeEnum::DATE_MODIFIED_NEWEST:
-            result = ( ! compareDatesOldest(a->getSceneInfo()->getDateTimeUtcModified(),
-                                            b->getSceneInfo()->getDateTimeUtcModified()));
+            result = compareDatesOldest(b->getSceneInfo()->getDateTimeUtcModified(),
+                                        a->getSceneInfo()->getDateTimeUtcModified());
             break;
         case SceneSortingModeEnum::DATE_MODIFIED_OLDEST:
             result = (compareDatesOldest(a->getSceneInfo()->getDateTimeUtcModified(),
@@ -1675,7 +1675,7 @@ SceneFile::SceneSortingComparator::operator()(const Scene* a,
             break;
         case SceneSortingModeEnum::NAME_DESCENDING:
             result = (AStringNaturalComparison::compare(a->getName(),
-                                                        b->getName()) >= 0);
+                                                        b->getName()) > 0);
             break;
     }
     
