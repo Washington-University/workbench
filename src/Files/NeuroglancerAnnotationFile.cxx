@@ -412,7 +412,7 @@ NeuroglancerAnnotationFile::updateColoring()
         CaretAssert(propertyIndex >= 0);
         
         const int64_t numAnn(m_annotations.size());
-        #pragma omp CARET_FOR schedule(dynamic)
+        #pragma omp CARET_PARFOR schedule(static)
         for (int64_t i = 0; i < numAnn; i++) {
             CaretAssertVectorIndex(m_annotations, i);
             m_annotations[i]->setRgbaFromPropertyAtIndex(propertyIndex);
@@ -744,7 +744,7 @@ NeuroglancerAnnotationFile::updateDisplayedAnnotations()
     std::vector<const NeuroglancerPropertyInfo*> allPropInfos(getAllPropertyInfos());
     
     const int64_t numAnn(m_annotations.size());
-    #pragma omp CARET_FOR schedule(dynamic)
+    #pragma omp CARET_PARFOR schedule(static)
     for (int64_t i = 0; i < numAnn; i++) {
         CaretAssertVectorIndex(m_annotations, i);
         m_annotations[i]->updateDisplayedStatus(allPropInfos);
@@ -797,7 +797,7 @@ NeuroglancerAnnotationFile::updateAnnotationsXYZ()
     std::set<uint64_t> debugIDs(NeuroglancerAnnotationFileImporter::getAnnotionsUniqueIDsForDebugging());
     
     const int64_t numAnn(m_annotations.size());
-    #pragma omp CARET_FOR schedule(dynamic)
+    #pragma omp CARET_PARFOR schedule(static)
     for (int64_t i = 0; i < numAnn; i++) {
         CaretAssertVectorIndex(m_annotations, i);
         m_annotations[i]->updateXYZ(m_ijkToXyzTransformationMatrix);
