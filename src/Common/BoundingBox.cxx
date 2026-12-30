@@ -196,10 +196,20 @@ BoundingBox::resetForUpdate()
 void
 BoundingBox::set(const float* points3D, const int64_t numPoints)
 {
-    this->resetForUpdate();
+    /*
+     * Local variables are much faster than calling update() for each point
+     */
+    const float f = std::numeric_limits<float>::max();
+    float mn[3] = { f, f, f };
+    float mx[3] = { -f, -f, -f };
     for (int64_t i = 0; i < numPoints; i++) {
-        this->update(&points3D[i*3]);
+        for (int32_t j = 0; j < 3; j++) {
+            const float v = points3D[i*3 + j];
+            mn[j] = (v < mn[j]) ? v : mn[j];
+            mx[j] = (v > mx[j]) ? v : mx[j];
+        }
     }
+    this->setPrivate(mn[0], mx[0], mn[1], mx[1], mn[2], mx[2]);
 }
 
 /**
