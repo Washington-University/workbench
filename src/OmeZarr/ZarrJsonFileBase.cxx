@@ -252,6 +252,7 @@ ZarrJsonFileBase::readJsonFromFile(const ZarrDriverTypeEnum::Enum driverType,
             return jsonError("Zip files not supported yet.");
             break;
     }
+    return jsonError("Invalid driver type.");
 }
 
 /**
