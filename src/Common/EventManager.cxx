@@ -271,18 +271,17 @@ void
 EventManager::sendEvent(Event* event)
 {   
     EventTypeEnum::Enum eventType = event->getEventType();
-    const AString eventNumberString = AString::number(m_eventIssuedCounter);
-    const AString eventMessagePrefix = ("Event "
-                                        + eventNumberString
-                                        + ": "
-                                        + event->toString() 
-                                        + " from thread: " 
-                                        + AString::number((uint64_t)QThread::currentThread())
-                                        + " ");
     
     const int32_t eventTypeIndex = static_cast<int32_t>(eventType);
     CaretAssertVectorIndex(m_eventBlockingCounter, eventTypeIndex);
     if (m_eventBlockingCounter[eventTypeIndex] > 0) {
+        const AString eventMessagePrefix = ("Event "
+                                            + AString::number(m_eventIssuedCounter)
+                                            + ": "
+                                            + event->toString() 
+                                            + " from thread: " 
+                                            + AString::number((uint64_t)QThread::currentThread())
+                                            + " ");
         AString msg = (eventMessagePrefix
                        + " is blocked.  Blocking counter="
                        + AString::number(m_eventBlockingCounter[eventTypeIndex]));

@@ -3605,8 +3605,7 @@ StructureEnum::isLeft(const Enum enumValue)
 bool
 StructureEnum::isGeneric(const Enum enumValue)
 {
-    const AString name(toName(enumValue));
-    return name.startsWith("GENERIC");
+    return ((enumValue >= GENERIC_1) && (enumValue <= GENERIC_500));
 }
 
 

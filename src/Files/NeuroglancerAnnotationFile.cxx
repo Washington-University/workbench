@@ -36,6 +36,7 @@
 #include "FeatureLabelGroup.h"
 #include "FeatureLabelGroupTree.h"
 #include "GiftiMetaData.h"
+#include "GraphicsPrimitiveV3fC4ub.h"
 #include "NeuroglancerAnnotation.h"
 #include "NeuroglancerAnnotationFileImporter.h"
 #include "NeuroglancerPropertyInfo.h"
@@ -402,6 +403,7 @@ NeuroglancerAnnotationFile::updateColoring()
     if (m_annotationColoringValidFlag) {
         return;
     }
+    m_displayedAnnotationsPrimitive.reset();
  
     const NeuroglancerPropertyInfo* colorProperty(getSelectedColorProperty());
     if (colorProperty != NULL) {
@@ -410,7 +412,7 @@ NeuroglancerAnnotationFile::updateColoring()
         CaretAssert(propertyIndex >= 0);
         
         const int64_t numAnn(m_annotations.size());
-        #pragma omp CARET_FOR schedule(dynamic)
+        #pragma omp CARET_PARFOR schedule(static)
         for (int64_t i = 0; i < numAnn; i++) {
             CaretAssertVectorIndex(m_annotations, i);
             m_annotations[i]->setRgbaFromPropertyAtIndex(propertyIndex);
@@ -742,11 +744,48 @@ NeuroglancerAnnotationFile::updateDisplayedAnnotations()
     std::vector<const NeuroglancerPropertyInfo*> allPropInfos(getAllPropertyInfos());
     
     const int64_t numAnn(m_annotations.size());
-    #pragma omp CARET_FOR schedule(dynamic)
+    #pragma omp CARET_PARFOR schedule(static)
     for (int64_t i = 0; i < numAnn; i++) {
         CaretAssertVectorIndex(m_annotations, i);
         m_annotations[i]->updateDisplayedStatus(allPropInfos);
     }
+    m_displayedAnnotationsPrimitive.reset();
+    m_identificationPrimitive.reset();
+}
+
+/**
+ * @return Points primitive containing the displayed annotations.  It is kept (so that its
+ * OpenGL buffers are reused) until coloring or display status of the annotations changes.
+ * @param identificationFlag
+ *    If true, the RGB color of each point is the index of its annotation
+ */
+GraphicsPrimitiveV3fC4ub*
+NeuroglancerAnnotationFile::getDisplayedAnnotationsPrimitive(const bool identificationFlag) const
+{
+    std::unique_ptr<GraphicsPrimitiveV3fC4ub>& primitive(identificationFlag
+                                                         ? m_identificationPrimitive
+                                                         : m_displayedAnnotationsPrimitive);
+    if ( ! primitive) {
+        primitive.reset(new GraphicsPrimitiveV3fC4ub(GraphicsPrimitive::PrimitiveType::OPENGL_POINTS));
+        primitive->setUsageTypeAll(GraphicsPrimitive::UsageType::MODIFIED_ONCE_DRAWN_MANY_TIMES);
+        primitive->setReleaseInstanceDataMode(GraphicsPrimitive::ReleaseInstanceDataMode::ENABLED);
+        const int32_t numAnn(m_annotations.size());
+        primitive->reserveForNumberOfVertices(numAnn);
+        for (int32_t i = 0; i < numAnn; i++) {
+            const NeuroglancerAnnotation* ann(m_annotations[i].get());
+            if (ann->isDisplayed()) {
+                const uint8_t indexRGBA[4] {
+                    static_cast<uint8_t>(i >> 16),
+                    static_cast<uint8_t>(i >> 8),
+                    static_cast<uint8_t>(i),
+                    255
+                };
+                primitive->addVertex(ann->getIJK(),
+                                     (identificationFlag ? indexRGBA : ann->getRgba()));
+            }
+        }
+    }
+    return primitive.get();
 }
 
 void
@@ -758,7 +797,7 @@ NeuroglancerAnnotationFile::updateAnnotationsXYZ()
     std::set<uint64_t> debugIDs(NeuroglancerAnnotationFileImporter::getAnnotionsUniqueIDsForDebugging());
     
     const int64_t numAnn(m_annotations.size());
-    #pragma omp CARET_FOR schedule(dynamic)
+    #pragma omp CARET_PARFOR schedule(static)
     for (int64_t i = 0; i < numAnn; i++) {
         CaretAssertVectorIndex(m_annotations, i);
         m_annotations[i]->updateXYZ(m_ijkToXyzTransformationMatrix);

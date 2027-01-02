@@ -38,6 +38,7 @@
 #include "AStringNaturalComparison.h"
 #include "CaretAssert.h"
 #include "CaretLogger.h"
+#include "CaretOMP.h"
 #include "DataCompressZLib.h"
 #include "DataFileException.h"
 #include "DataFileContentInformation.h"
@@ -1164,7 +1165,7 @@ NeuroglancerAnnotationFileImporter::readAnnotationFromDataStream(QFile* file,
         CaretAssert(offset > 0);
         
         FeaturePropertyDataTypeEnum::Enum propertyType(FeaturePropertyDataTypeEnum::INVALID);
-        QVariant propertyValue = "InvalidSeekFailed";
+        QVariant propertyValue;
         AString propertyLabelText;
         
         int32_t neuroAnnPropertyIntValue(0);
@@ -1599,6 +1600,7 @@ NeuroglancerAnnotationFileImporter::readAnnotationFromDataStream(QFile* file,
         }
     }
 
+    #pragma omp atomic
     ++m_numberOfAnnotationsRead;
     
     return nfi;
@@ -1997,6 +1999,51 @@ NeuroglancerAnnotationFileImporter::readChunksFromShardFile(QFile& file,
                                                      const std::vector<ChunkInfo>& miniShardChunkInfo)
 {
     const int64_t numChunks(miniShardChunkInfo.size());
+    
+    if ((numChunks > 0)
+        && (shardingDataType == ShardingDataType::ANNOTATION)
+        && (m_readingTarget == ReadingTarget::NEUROGLANCER_ANNOTATION_FILE)) {
+        /*
+         * Read all chunks at once (offsets are ascending) and decode them in parallel
+         */
+        const int64_t start(miniShardChunkInfo.front().m_offset);
+        const int64_t length(miniShardChunkInfo.back().m_offset + miniShardChunkInfo.back().m_size - start);
+        QByteArray allData;
+        if (file.seek(start)) {
+            allData = file.read(length);
+        }
+        if (allData.size() != length) {
+            throw DataFileException("Failed to read annotations from " + file.fileName());
+        }
+        
+        std::vector<NeuroglancerAnnotation*> annotations(numChunks, NULL);
+        AString errorMessage;
+        #pragma omp CARET_PARFOR
+        for (int64_t i = 0; i < numChunks; i++) {
+            try {
+                const ChunkInfo& chunk(miniShardChunkInfo[i]);
+                QByteArray data;
+                decompressData(allData.mid(chunk.m_offset - start, chunk.m_size), data, dataEncoding);
+                QDataStream dataStream(data);
+                annotations[i] = readAnnotationFromDataStream(NULL, data, dataStream,
+                                                              FeatureItemGroup::getDefaultGroupID(),
+                                                              chunk.m_id, false).m_neuroglancerAnnotation;
+            }
+            catch (const DataFileException& e) { /* cannot leave the parallel loop */
+                #pragma omp critical
+                errorMessage = e.whatString();
+            }
+        }
+        for (NeuroglancerAnnotation* ann : annotations) {
+            if (ann != NULL) {
+                m_neuroglancerAnnotationFile->addAnnotation(ann);
+            }
+        }
+        if ( ! errorMessage.isEmpty()) {
+            throw DataFileException(errorMessage);
+        }
+        return;
+    }
     for (int64_t i = 0; i < numChunks; i++) {
         CaretAssertVectorIndex(miniShardChunkInfo, i);
         const ChunkInfo& chunk(miniShardChunkInfo[i]);
