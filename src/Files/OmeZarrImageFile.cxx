@@ -383,6 +383,10 @@ OmeZarrImageFile::readFile(const AString& filename)
     }
     for (int32_t i = 0; i < numLevels; i++) {
         const OmeDataSet* dataSet(zattrs->getDataSet(i));
+        if ((dataSet->getNumberOfChannels() != 3)
+            && (dataSet->getNumberOfChannels() != 4)) {
+            throw DataFileException("Number of channels in OME-ZARR file must be 3 or 4.");
+        }
         PyramidLevelInfo pli(dataSet->getWidth(),
                              dataSet->getHeight(),
                              dataSet->getNumberOfSlices(),

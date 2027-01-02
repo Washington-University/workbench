@@ -419,7 +419,7 @@ OmeDataSet::readSlicePixel(const int64_t sliceIndex,
         rgba[0] = *iter++;
         rgba[1] = *iter++;
         rgba[2] = *iter++;
-        rgba[3] = *iter++;
+        rgba[3] = ((dataRead->size() > 3) ? *iter : 255);
         delete dataRead;
 
         return FunctionResultValue<std::array<uint8_t, 4>>(rgba,
