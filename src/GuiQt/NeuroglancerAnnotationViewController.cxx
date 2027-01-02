@@ -702,7 +702,11 @@ NeuroglancerAnnotationViewController::labelsModelJumpToFeatureLabelGroupBoxActiv
 void
 NeuroglancerAnnotationViewController::updateLabelWidget()
 {
-    QStandardItemModel* previousSelectedLabelModel(getSelectedFeatureLabelGroupTree());
+    QStandardItemModel* labelModel(getSelectedFeatureLabelGroupTree());
+    if ((labelModel != NULL)
+        && (labelModel == m_labelsTreeView->model())) {
+        return;
+    }
     m_labelsModelJumpToFeatureLabelGroupComboBox->clear();
     
     NeuroglancerAnnotationFile* neuroAnnFile(getSelectedFile());
@@ -717,9 +721,6 @@ NeuroglancerAnnotationViewController::updateLabelWidget()
                                                                   QVariant::fromValue(dataPointer));
         }
         m_labelsModelJumpToFeatureLabelGroupComboBox->model()->sort(0);
-    }
-    
-    if (previousSelectedLabelModel != getSelectedFeatureLabelGroupTree()) {
     }
 }
 

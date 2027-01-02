@@ -284,7 +284,7 @@ CziImage::pixelIndexToPixelLogicalIndex(const PixelIndex& pixelIndex) const
     PixelLogicalIndex pixelLogicalIndex;
     
     if ((imageWidth > 0.0)
-        && (imageWidth > 0.0)) {
+        && (imageHeight > 0.0)) {
         const int64_t pixelLogicalI(((imageOffsetI / imageWidth) * logicalWidth) + m_imageDataLogicalRect.x());
         const int64_t pixelLogicalJ(((imageOffsetJ / imageHeight) * logicalHeight) + m_imageDataLogicalRect.y());
         

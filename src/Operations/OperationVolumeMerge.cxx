@@ -86,7 +86,7 @@ void OperationVolumeMerge::useParameters(OperationParameters* myParams, Progress
             throw OperationException("only some volumes are label volumes, first mismatch is '" + myVol->getFileName() + "'");
         }
         vector<int64_t> thisDims = myVol->getDimensions();
-        if (thisDims[4] != firstDims[4]) throw ("volume file '" + myVol->getFileName() + "' has a different number of components");
+        if (thisDims[4] != firstDims[4]) throw OperationException("volume file '" + myVol->getFileName() + "' has a different number of components");
         const vector<ParameterComponent*>& subvolOpts = myInputs[i]->getRepeatableParameterInstances(2);
         int numSubvolOpts = (int)subvolOpts.size();
         if (numSubvolOpts > 0)

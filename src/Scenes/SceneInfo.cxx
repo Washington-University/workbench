@@ -364,7 +364,7 @@ SceneInfo::getDateTimeCreatedAsText() const
 void
 SceneInfo::setDateTimeUtcCreated(const QDateTime& dateTimeUTC)
 {
-    if (dateTimeUTC.timeSpec() != Qt::UTC) {
+    if (dateTimeUTC.isValid() && (dateTimeUTC.timeSpec() != Qt::UTC)) {
         const AString msg("The QDateTime is not Qt::UTC but is "
                           + getTimeSpecAsText(dateTimeUTC.timeSpec()));
         CaretLogWarning(msg);
@@ -430,7 +430,7 @@ SceneInfo::getDateTimeModifiedAsText() const
 void
 SceneInfo::setDateTimeUtcModified(const QDateTime& dateTimeUTC)
 {
-    if (dateTimeUTC.timeSpec() != Qt::UTC) {
+    if (dateTimeUTC.isValid() && (dateTimeUTC.timeSpec() != Qt::UTC)) {
         const AString msg("The QDateTime is not Qt::UTC but is "
                           + getTimeSpecAsText(dateTimeUTC.timeSpec()));
         CaretLogWarning(msg);

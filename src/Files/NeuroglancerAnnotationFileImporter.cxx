@@ -386,6 +386,7 @@ NeuroglancerAnnotationFileImporter::parseNeuroglancerInfoFileJson(const FileInfo
     }
     
     const QString annTypeName(root.value("annotation_type").toString().toUpper());
+    m_annotationType = FeatureItemTypeEnum::INVALID;
     if (annTypeName == "POINT") {
         m_annotationType = FeatureItemTypeEnum::POINT;
     }

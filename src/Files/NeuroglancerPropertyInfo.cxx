@@ -194,7 +194,8 @@ NeuroglancerPropertyInfo::addToDataFileContentInformation(DataFileContentInforma
 bool
 NeuroglancerPropertyInfo::isLabelAtIndexEnabled(const int32_t labelIndex) const
 {
-    return (m_labelGroup->getLabelWithValue(labelIndex)->checkState() == Qt::Checked);
+    const FeatureLabel* label(m_labelGroup->getLabelWithValue(labelIndex));
+    return ((label == NULL) || (label->checkState() == Qt::Checked));
 }
 
 /**

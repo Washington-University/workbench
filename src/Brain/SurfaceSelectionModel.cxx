@@ -344,7 +344,6 @@ SurfaceSelectionModel::updateModel() const
                               m_allowableStructures.end(),
                               structure) != m_allowableStructures.end()) {
                     primaryAnatomicalSurface = bs->getPrimaryAnatomicalSurface();
-                    break;
                 }
             }
             

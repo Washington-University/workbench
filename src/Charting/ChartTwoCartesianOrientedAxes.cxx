@@ -990,6 +990,7 @@ ChartTwoCartesianOrientedAxes::getStandardSubdivisionsScalesOffsets(const ChartT
             scaleValuesOffsetInPixelsOut.push_back(labelPixelsPosition);
         }
         
+        const float previousLabelValue = labelValue;
         labelValue  += tickLabelsStep;
         
         /*
@@ -1007,6 +1008,12 @@ ChartTwoCartesianOrientedAxes::getStandardSubdivisionsScalesOffsets(const ChartT
             if (diff < onePercentRange) {
                 labelValue = labelsEnd;
             }
+        }
+        if (labelValue <= previousLabelValue) {
+            if (previousLabelValue >= labelsEnd) {
+                break;
+            }
+            labelValue = labelsEnd; /* step is too small to change a float */
         }
     }
     
