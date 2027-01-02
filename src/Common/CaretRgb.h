@@ -23,6 +23,7 @@
 
 
 #include <array>
+#include <cstdint>
 #include <memory>
 
 namespace caret {
