@@ -236,12 +236,9 @@ void
 AnnotationFileXmlReader::readVersionOne(AnnotationFile* annotationFile)
 {
     while (m_stream->readNextStartElement()) {
-        bool skipCurrentElementFlag = true;
-        
         const QString elementName = m_stream->name().toString();
         if (elementName == GiftiXmlElements::TAG_METADATA) {
             m_streamHelper->readMetaData(annotationFile->getFileMetaData());
-            skipCurrentElementFlag = false;
         }
         else if (elementName == ELEMENT_BOX) {
             CaretPointer<AnnotationBox> annotation(new AnnotationBox(AnnotationAttributesDefaultTypeEnum::NORMAL));
@@ -306,11 +303,10 @@ AnnotationFileXmlReader::readVersionOne(AnnotationFile* annotationFile)
         }
 
         /*
-         * These elements have no other child elements so move on
+         * Note: Do not skip the current element since the methods above
+         * have read through the end of the annotation's element.  Skipping
+         * would move to the end of the file.
          */
-        if (skipCurrentElementFlag) {
-            m_stream->skipCurrentElement();
-        }
     }
 }
 
@@ -1371,8 +1367,15 @@ AnnotationFileXmlReader::readOneCoordinateAnnotation(AnnotationFile* annotationF
                                                                + AnnotationTypeEnum::toGuiName(annotation->getType())
                                                                + " should not contain child element "
                                                                + ELEMENT_IMAGE_RGBA_BYTES_IN_BASE64);
+                            m_stream->skipCurrentElement();
                         }
-                        m_stream->skipCurrentElement();
+                        /*
+                         * Note: Do not skip the current element after reading the
+                         * image data.  readElementText() leaves the stream at the end
+                         * of the image data element so skipping would move to the end
+                         * of the annotation and cause all annotations that follow
+                         * this one to be ignored.
+                         */
                     }
                     else if (elementName == ELEMENT_TEXT_DATA) {
                         AnnotationText* textAnn = dynamic_cast<AnnotationText*>(annotation);

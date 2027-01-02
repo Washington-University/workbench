@@ -189,7 +189,10 @@ SceneFile::insertNewScene(Scene* newScene,
     }
     
     if ( ! newSceneInsertedFlag) {
-        m_scenes.push_back(newScene);
+        /*
+         * Must add to the temporary vector since it replaces m_scenes below
+         */
+        tempSceneVector.push_back(newScene);
         CaretLogSevere("Scene insertion did not find \"insert above scene\"");
     }
     

@@ -68,6 +68,14 @@ namespace caret
         void update(const int& numBuckets, const DataSliceArray& dataSliceArray);
         
         void update(const int32_t& numBuckets,
+                    const DataSliceArray& dataSliceArray,
+                    float mostPositiveValueInclusive,
+                    float leastPositiveValueInclusive,
+                    float leastNegativeValueInclusive,
+                    float mostNegativeValueInclusive,
+                    const bool& includeZeroValues);
+        
+        void update(const int32_t& numBuckets,
                     const float* data,
                     const int64_t& dataCount,
                     float mostPositiveValueInclusive,

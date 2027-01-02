@@ -1725,6 +1725,14 @@ void BorderFile::writeVersion3(QXmlStreamWriter& output) const
     int numBorders = getNumberOfBorders();
     vector<bool> used(numBorders, false);//multi-part border behavior
     for (int i = 0; i < numBorders; ++i)
+    {//exclude borders without points (all points may be erased while editing) first, because a Class without a Border, or a Border without a BorderPart, is an error when reading
+        if (getBorder(i)->getNumberOfPoints() < 1)
+        {
+            used[i] = true;
+            CaretLogWarning("skipped writing zero-point border: '" + getBorder(i)->getName() + "'");
+        }
+    }
+    for (int i = 0; i < numBorders; ++i)
     {
         if (used[i]) continue;
         const Border* classBorder = getBorder(i);
@@ -1761,12 +1769,6 @@ void BorderFile::writeVersion3(QXmlStreamWriter& output) const
                 {
                     if (used[k]) continue;
                     const Border* thisBorder = getBorder(k);
-                    if (thisBorder->getNumberOfPoints() < 1)
-                    {
-                        used[k] = true;
-                        CaretLogWarning("skipped writing zero-point border: '" + thisBorder->getName() + "'");
-                        continue;
-                    }
                     if (thisBorder->getName() == thisName && thisBorder->getClassName() == thisClass)
                     {
                         used[k] = true;

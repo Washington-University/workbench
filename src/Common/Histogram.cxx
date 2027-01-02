@@ -195,6 +195,47 @@ Histogram::update(const int& numBuckets, const DataSliceArray& dataSliceArray)
     }
 }
 
+/**
+ * Update the histogram with data in the given data slice array, limited to the given ranges
+ * @param numBuckets
+ *    Number of buckets in the histogram
+ * @param dataSliceArray
+ *    The data slice array
+ * @param mostPositiveValueInclusive
+ *    Values more positive are excluded
+ * @param leastPositiveValueInclusive
+ *    Positive values less than this are excluded
+ * @param leastNegativeValueInclusive
+ *    Negative values closer to zero than this are excluded
+ * @param mostNegativeValueInclusive
+ *    Values more negative are excluded
+ * @param includeZeroValues
+ *    If true, include zero values
+ */
+void
+Histogram::update(const int32_t& numBuckets,
+                  const DataSliceArray& dataSliceArray,
+                  float mostPositiveValueInclusive,
+                  float leastPositiveValueInclusive,
+                  float leastNegativeValueInclusive,
+                  float mostNegativeValueInclusive,
+                  const bool& includeZeroValues)
+{
+    std::vector<float> data;
+    dataSliceArray.getAllData(data);
+    const int64_t numData(data.size());
+    if (numData > 0) {
+        update(numBuckets,
+               &data[0],
+               numData,
+               mostPositiveValueInclusive,
+               leastPositiveValueInclusive,
+               leastNegativeValueInclusive,
+               mostNegativeValueInclusive,
+               includeZeroValues);
+    }
+}
+
 
 void Histogram::update(const int32_t& numBuckets,
                        const float* data, const int64_t& dataCount, float mostPositiveValueInclusive,

@@ -383,6 +383,10 @@ OmeZarrImageFile::readFile(const AString& filename)
     }
     for (int32_t i = 0; i < numLevels; i++) {
         const OmeDataSet* dataSet(zattrs->getDataSet(i));
+        if ((dataSet->getNumberOfChannels() != 3)
+            && (dataSet->getNumberOfChannels() != 4)) {
+            throw DataFileException("Number of channels in OME-ZARR file must be 3 or 4.");
+        }
         PyramidLevelInfo pli(dataSet->getWidth(),
                              dataSet->getHeight(),
                              dataSet->getNumberOfSlices(),
@@ -657,20 +661,31 @@ OmeZarrImageFile::getPyramidLevelTransformationMatrix(const int32_t pyramidLevel
     if ((pyramidLevel >= 0)
         && (pyramidLevel < static_cast<int32_t>(m_pyramidLevels.size()))) {
         const OmeDataSet* dataSet(zattrs->getDataSet(pyramidLevel));
+        /*
+         * Values in a transformation are in the order of the axes in the file
+         * and there may be time and channel axes
+         */
+        const OmeDimensionIndices& dimIndices(zattrs->getDimensionIndices());
+        const int64_t indexX(dimIndices.getIndexForX());
+        const int64_t indexY(dimIndices.getIndexForY());
+        const int64_t indexZ(dimIndices.getIndexForZ());
         const int32_t numTransforms(dataSet->getNumberOfCoordinateTransformations());
         for (int32_t i = 0; i < numTransforms; i++) {
             const OmeCoordinateTransformations transform(dataSet->getCoordinateTransfomation(i));
             const std::vector<float> v(transform.getTransformValues());
             Matrix4x4 mt;
-            if (v.size() >= 3) {
+            const int64_t numV(v.size());
+            if ((indexX >= 0) && (indexX < numV)
+                && (indexY >= 0) && (indexY < numV)
+                && (indexZ >= 0) && (indexZ < numV)) {
                 switch (transform.getType()) {
                     case OmeCoordinateTransformationTypeEnum::INVALID:
                         break;
                     case OmeCoordinateTransformationTypeEnum::SCALE:
-                        mt.scale(v[0], v[1], v[2]);
+                        mt.scale(v[indexX], v[indexY], v[indexZ]);
                         break;
                     case OmeCoordinateTransformationTypeEnum::TRANSLATE:
-                        mt.translate(v[0], v[1], v[2]);
+                        mt.translate(v[indexX], v[indexY], v[indexZ]);
                         break;
                 }
                 matrixOut.postmultiply(mt);

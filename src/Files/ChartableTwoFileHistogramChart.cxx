@@ -289,7 +289,7 @@ ChartableTwoFileHistogramChart::HistogramPrimitives*
 ChartableTwoFileHistogramChart::getMapHistogramDrawingPrimitives(const int32_t mapIndex,
                                                              const bool useDataFromAllMapsFlag)
 {
-    MapIndexPrimitiveContainer::iterator iter = m_mapHistogramPrimitives.find(mapIndex);
+    MapIndexPrimitiveContainer::iterator iter = m_mapHistogramPrimitives.find(std::make_pair(mapIndex, useDataFromAllMapsFlag));
     if (iter != m_mapHistogramPrimitives.end()) {
         HistogramPrimitives* histogramPrimitives = iter->second.get();
         if (histogramPrimitives != NULL) {
@@ -561,7 +561,7 @@ ChartableTwoFileHistogramChart::getMapHistogramDrawingPrimitives(const int32_t m
                                                                             envelopePrimitive,
                                                                             paletteColorMapping->getHistogramEnvelopeLineWidthPercentage());
         
-        m_mapHistogramPrimitives.insert(std::make_pair(mapIndex,
+        m_mapHistogramPrimitives.insert(std::make_pair(std::make_pair(mapIndex, useDataFromAllMapsFlag),
                                                           std::unique_ptr<HistogramPrimitives>(histogramPrimitives)));
         
         return histogramPrimitives;
