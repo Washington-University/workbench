@@ -652,11 +652,11 @@ IF (${WORKBENCH_USE_Z5})
 
     # xtl is header files only, no library
     FIND_PACKAGE(xtl REQUIRED)
-    include_directories(xtl_INCLUDE_DIRS)
+    include_directories(${xtl_INCLUDE_DIRS})
     
     # xtensor is header files only, no library
     FIND_PACKAGE(xtensor REQUIRED)
-    include_directories(xtensor_INCLUDE_DIRS)
+    include_directories(${xtensor_INCLUDE_DIRS})
     
     # BLOSC is headers and library
     FIND_PACKAGE(BLOSC QUIET)
